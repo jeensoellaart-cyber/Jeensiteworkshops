@@ -15,7 +15,6 @@ export function PhotoGallery({
   if (!images || images.length === 0) return null;
 
   const visible = images.slice(0, 6);
-  const hasMore = images.length > 6;
 
   return (
     <section className="pt-6 pb-20 px-6 bg-gradient-to-b from-background to-brand-warm/40">
@@ -38,17 +37,16 @@ export function PhotoGallery({
           ))}
         </div>
 
-        {hasMore && (
-          <div className="mt-10 text-center">
-            <Link
-              href="/gallery"
-              className="inline-flex items-center gap-2 px-8 py-3.5 rounded-full bg-primary text-primary-foreground font-bold text-sm hover:bg-primary/90 transition-colors shadow-lg shadow-primary/25"
-            >
-              Meer bekijken
-              <ArrowRight className="h-4 w-4" />
-            </Link>
-          </div>
-        )}
+        {/* Always show the button to go to gallery */}
+        <div className="mt-10 text-center">
+          <Link
+            href="/gallery"
+            className="inline-flex items-center gap-2 px-8 py-3.5 rounded-full bg-primary text-primary-foreground font-bold text-sm hover:bg-primary/90 transition-colors shadow-lg shadow-primary/25"
+          >
+            Bekijk alles
+            <ArrowRight className="h-4 w-4" />
+          </Link>
+        </div>
       </div>
     </section>
   );
