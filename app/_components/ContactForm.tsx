@@ -9,6 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { Send, ChevronDown } from "lucide-react";
+import { WhatsAppButton } from "./WhatsAppButton";
 
 export function ContactForm() {
   const [name, setName] = useState("");
@@ -143,24 +144,32 @@ export function ContactForm() {
             />
           </div>
 
-          <Button
-            type="submit"
-            disabled={isSubmitting}
-            size="lg"
-            className="w-full h-13 rounded-xl text-base font-bold gap-2 bg-primary text-primary-foreground hover:bg-primary/90 shadow-lg shadow-primary/25"
-          >
-            {isSubmitting ? (
-              <span className="flex items-center gap-2">
-                <span className="h-5 w-5 border-2 border-primary-foreground/30 border-t-primary-foreground rounded-full animate-spin" />
-                Verzenden...
-              </span>
-            ) : (
-              <span className="flex items-center gap-2">
-                <Send className="h-5 w-5" />
-                Verstuur bericht
-              </span>
-            )}
-          </Button>
+          {/* Buttons row: Send + WhatsApp */}
+          <div className="flex flex-col sm:flex-row gap-3">
+            <Button
+              type="submit"
+              disabled={isSubmitting}
+              size="lg"
+              className="flex-1 h-13 rounded-xl text-base font-bold gap-2 bg-primary text-primary-foreground hover:bg-primary/90 shadow-lg shadow-primary/25"
+            >
+              {isSubmitting ? (
+                <span className="flex items-center gap-2">
+                  <span className="h-5 w-5 border-2 border-primary-foreground/30 border-t-primary-foreground rounded-full animate-spin" />
+                  Verzenden...
+                </span>
+              ) : (
+                <span className="flex items-center gap-2">
+                  <Send className="h-5 w-5" />
+                  Verstuur bericht
+                </span>
+              )}
+            </Button>
+
+            <WhatsAppButton
+              size="lg"
+              className="h-13 rounded-xl text-base font-bold"
+            />
+          </div>
         </form>
       </div>
     </section>

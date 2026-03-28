@@ -1,8 +1,8 @@
 "use client";
 
-import { Preloaded, usePreloadedQuery } from "convex/react";
+import { Preloaded, usePreloadedQuery, useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
-import { Banknote, CheckCircle2, Clock, Mail, ArrowRight } from "lucide-react";
+import { CheckCircle2, Mail, ArrowRight, Star } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useState, useEffect } from "react";
 import Link from "next/link";
@@ -28,6 +28,36 @@ function getCategoryBgIcons(category: string | null) {
   return null;
 }
 
+function StarRating({
+  avgRating,
+  count,
+  color,
+}: {
+  avgRating: number;
+  count: number;
+  color: string;
+}) {
+  return (
+    <div className="flex items-center gap-1.5">
+      <div className="flex gap-0.5">
+        {[1, 2, 3, 4, 5].map((star) => (
+          <Star
+            key={star}
+            className={`h-3.5 w-3.5 ${
+              star <= Math.round(avgRating)
+                ? "fill-brand-gold text-brand-gold"
+                : "text-muted-foreground/25"
+            }`}
+          />
+        ))}
+      </div>
+      <span className="text-xs font-medium text-muted-foreground">
+        {avgRating.toFixed(1)} ({count})
+      </span>
+    </div>
+  );
+}
+
 export function AanbodPage({
   preloadedServices,
   preloadedCategories,
@@ -39,6 +69,7 @@ export function AanbodPage({
   const initialCategory = searchParams.get("categorie");
   const allServices = usePreloadedQuery(preloadedServices);
   const allCategories = usePreloadedQuery(preloadedCategories);
+  const reviewStats = useQuery(api.reviews.stats) ?? [];
 
   const [selectedCategory, setSelectedCategory] = useState<string | null>(
     initialCategory
@@ -62,6 +93,11 @@ export function AanbodPage({
     setContactService(serviceTitle);
     setContactDialogOpen(true);
   };
+
+  // Build a quick lookup for review stats
+  const statsMap = new Map(
+    reviewStats.map((s) => [s.serviceId, s])
+  );
 
   return (
     <>
@@ -123,6 +159,7 @@ export function AanbodPage({
                 const color = getCategoryColor(service.category);
                 const hasImages =
                   service.imageUrls && service.imageUrls.length > 0;
+                const stats = statsMap.get(service._id);
                 return (
                   <div
                     key={service._id}
@@ -160,17 +197,26 @@ export function AanbodPage({
                     <div className="p-8 md:p-10">
                       <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-6">
                         <div className="flex-1">
-                          {service.category && (
-                            <span
-                              className={`inline-block text-xs font-extrabold uppercase tracking-wider px-3 py-1 rounded-full mb-4 ${
-                                color === "primary"
-                                  ? "bg-primary/10 text-primary"
-                                  : "bg-brand-gold/15 text-brand-gold"
-                              }`}
-                            >
-                              {service.category}
-                            </span>
-                          )}
+                          <div className="flex items-center gap-3 flex-wrap mb-4">
+                            {service.category && (
+                              <span
+                                className={`inline-block text-xs font-extrabold uppercase tracking-wider px-3 py-1 rounded-full ${
+                                  color === "primary"
+                                    ? "bg-primary/10 text-primary"
+                                    : "bg-brand-gold/15 text-brand-gold"
+                                }`}
+                              >
+                                {service.category}
+                              </span>
+                            )}
+                            {stats && (
+                              <StarRating
+                                avgRating={stats.avgRating}
+                                count={stats.count}
+                                color={color}
+                              />
+                            )}
+                          </div>
 
                           <Link
                             href={`/mijn-aanbod/${service._id}`}
@@ -219,8 +265,7 @@ export function AanbodPage({
                                           </span>
                                         )}
                                         {feature.duration && (
-                                          <span className="flex items-center gap-1 text-xs font-medium text-muted-foreground bg-muted px-2 py-0.5 rounded-full">
-                                            <Clock className="h-3 w-3" />
+                                          <span className="text-xs font-medium text-muted-foreground bg-muted px-2 py-0.5 rounded-full">
                                             {feature.duration}
                                           </span>
                                         )}
@@ -253,17 +298,6 @@ export function AanbodPage({
 
                         {/* Price sidebar + Contact button */}
                         <div className="flex flex-col gap-3 md:items-end md:min-w-[180px]">
-                          {service.price !== undefined &&
-                            service.price !== null && (
-                              <span className="flex items-center gap-2 text-lg font-extrabold text-foreground">
-                                <Banknote className="h-5 w-5 text-primary" />€
-                                {service.price}
-                                {service.priceUnit
-                                  ? ` ${service.priceUnit}`
-                                  : ""}
-                              </span>
-                            )}
-
                           {/* Contact button */}
                           <button
                             onClick={() => openContactDialog(service.title)}
@@ -276,6 +310,16 @@ export function AanbodPage({
                             <Mail className="h-4 w-4" />
                             Contact
                           </button>
+
+                          {service.price !== undefined &&
+                            service.price !== null && (
+                              <span className="text-base font-extrabold text-foreground text-right">
+                                €{service.price}
+                                {service.priceUnit
+                                  ? ` ${service.priceUnit}`
+                                  : ""}
+                              </span>
+                            )}
                         </div>
                       </div>
                     </div>

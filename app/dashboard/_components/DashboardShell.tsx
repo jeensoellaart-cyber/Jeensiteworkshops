@@ -39,9 +39,13 @@ import {
   Mail,
   Save,
   MessageSquareText,
+  Building2,
+  Phone,
+  FileText,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import {
   Card,
@@ -51,7 +55,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { useAuthActions } from "@convex-dev/auth/react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
@@ -75,6 +79,9 @@ const SIDEBAR_ITEMS: SidebarItem[] = [
   { id: "social", label: "Social Media", icon: <Share2 className="h-4 w-4" />, group: "Communicatie" },
   { id: "messages", label: "Berichten", icon: <MessageSquare className="h-4 w-4" />, group: "Communicatie" },
   { id: "contact-email", label: "Contact E-mail", icon: <Mail className="h-4 w-4" />, group: "Communicatie" },
+  { id: "contact-info", label: "Contactgegevens", icon: <Phone className="h-4 w-4" />, group: "Communicatie" },
+  { id: "business-info", label: "Bedrijfsgegevens", icon: <Building2 className="h-4 w-4" />, group: "Communicatie" },
+  { id: "legal", label: "Voorwaarden & Privacy", icon: <FileText className="h-4 w-4" />, group: "Beheer" },
   { id: "users", label: "Gebruikers", icon: <Users className="h-4 w-4" />, group: "Beheer" },
   { id: "settings", label: "Instellingen", icon: <Settings className="h-4 w-4" />, group: "Beheer" },
   { id: "account", label: "Mijn Account", icon: <User className="h-4 w-4" />, group: "Beheer" },
@@ -106,11 +113,20 @@ export function DashboardShell({
   const { isAuthenticated, isLoading } = useConvexAuth();
   const { signOut } = useAuthActions();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const isAdmin = useQuery(api.userRoles.isAdmin);
   const user = useQuery(api.userRoles.currentUser);
 
-  const [activeSection, setActiveSection] = useState("services");
+  const sectionParam = searchParams.get("section");
+  const [activeSection, setActiveSection] = useState(sectionParam || "services");
   const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  // Sync with URL params
+  useEffect(() => {
+    if (sectionParam && SIDEBAR_ITEMS.some((item) => item.id === sectionParam)) {
+      setActiveSection(sectionParam);
+    }
+  }, [sectionParam]);
 
   if (isLoading) {
     return (
@@ -202,6 +218,12 @@ export function DashboardShell({
         return <MessagesViewer preloadedMessages={preloadedMessages} />;
       case "contact-email":
         return <ContactEmailManager preloadedSettings={preloadedSettings} />;
+      case "contact-info":
+        return <ContactInfoManager preloadedSettings={preloadedSettings} />;
+      case "business-info":
+        return <BusinessInfoManager preloadedSettings={preloadedSettings} />;
+      case "legal":
+        return <LegalManager preloadedSettings={preloadedSettings} />;
       case "users":
         return <UsersManager />;
       case "settings":
@@ -457,6 +479,259 @@ function ContactEmailManager({
             </p>
           </div>
         </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+// ─── Contact Info Manager (phone, email, WhatsApp) ──────────────────────────
+
+function ContactInfoManager({
+  preloadedSettings,
+}: {
+  preloadedSettings: Preloaded<typeof api.siteSettings.get>;
+}) {
+  const settings = usePreloadedQuery(preloadedSettings);
+  const upsertSettings = useMutation(api.siteSettings.upsert);
+  const [phone, setPhone] = useState(settings?.phone || "");
+  const [whatsapp, setWhatsapp] = useState(settings?.whatsappNumber || "");
+  const [displayEmail, setDisplayEmail] = useState(settings?.contactEmailDisplay || "");
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (settings) {
+      setPhone(settings.phone || "");
+      setWhatsapp(settings.whatsappNumber || "");
+      setDisplayEmail(settings.contactEmailDisplay || "");
+    }
+  }, [settings]);
+
+  const handleSave = async () => {
+    setSaving(true);
+    try {
+      await upsertSettings({
+        phone: phone.trim() || undefined,
+        whatsappNumber: whatsapp.trim() || undefined,
+        contactEmailDisplay: displayEmail.trim() || undefined,
+      });
+      toast.success("Contactgegevens opgeslagen!");
+    } catch {
+      toast.error("Fout bij opslaan");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
+            <Phone className="h-5 w-5 text-primary" />
+          </div>
+          <div>
+            <CardTitle>Contactgegevens</CardTitle>
+            <CardDescription>
+              Telefoonnummer, WhatsApp en e-mail die op de website worden getoond.
+            </CardDescription>
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent className="space-y-5">
+        <div className="space-y-2">
+          <Label>Telefoonnummer</Label>
+          <Input
+            placeholder="bijv. 06 12345678"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            className="max-w-sm"
+          />
+        </div>
+        <div className="space-y-2">
+          <Label>WhatsApp nummer (met landcode)</Label>
+          <p className="text-xs text-muted-foreground">
+            Inclusief landcode zonder + of spaties, bijv. <code className="bg-muted px-1 py-0.5 rounded text-xs">31612345678</code>
+          </p>
+          <Input
+            placeholder="bijv. 31612345678"
+            value={whatsapp}
+            onChange={(e) => setWhatsapp(e.target.value)}
+            className="max-w-sm"
+          />
+        </div>
+        <div className="space-y-2">
+          <Label>E-mail (wordt getoond op website)</Label>
+          <Input
+            type="email"
+            placeholder="bijv. info@janesulaert.nl"
+            value={displayEmail}
+            onChange={(e) => setDisplayEmail(e.target.value)}
+            className="max-w-sm"
+          />
+        </div>
+        <Button onClick={handleSave} disabled={saving} className="gap-2">
+          <Save className="h-4 w-4" />
+          {saving ? "Opslaan..." : "Opslaan"}
+        </Button>
+      </CardContent>
+    </Card>
+  );
+}
+
+// ─── Business Info Manager (KvK, address) ───────────────────────────────────
+
+function BusinessInfoManager({
+  preloadedSettings,
+}: {
+  preloadedSettings: Preloaded<typeof api.siteSettings.get>;
+}) {
+  const settings = usePreloadedQuery(preloadedSettings);
+  const upsertSettings = useMutation(api.siteSettings.upsert);
+  const [kvk, setKvk] = useState(settings?.kvkNumber || "");
+  const [address, setAddress] = useState(settings?.businessAddress || "");
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (settings) {
+      setKvk(settings.kvkNumber || "");
+      setAddress(settings.businessAddress || "");
+    }
+  }, [settings]);
+
+  const handleSave = async () => {
+    setSaving(true);
+    try {
+      await upsertSettings({
+        kvkNumber: kvk.trim() || undefined,
+        businessAddress: address.trim() || undefined,
+      });
+      toast.success("Bedrijfsgegevens opgeslagen!");
+    } catch {
+      toast.error("Fout bij opslaan");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-lg bg-brand-gold/10 flex items-center justify-center">
+            <Building2 className="h-5 w-5 text-brand-gold" />
+          </div>
+          <div>
+            <CardTitle>Bedrijfsgegevens</CardTitle>
+            <CardDescription>
+              KvK-nummer, adres en andere bedrijfsinformatie die in de footer wordt getoond.
+            </CardDescription>
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent className="space-y-5">
+        <div className="space-y-2">
+          <Label>KvK-nummer</Label>
+          <Input
+            placeholder="bijv. 12345678"
+            value={kvk}
+            onChange={(e) => setKvk(e.target.value)}
+            className="max-w-sm"
+          />
+        </div>
+        <div className="space-y-2">
+          <Label>Adres</Label>
+          <Textarea
+            placeholder="bijv. Straatnaam 1, 1234 AB Amsterdam"
+            value={address}
+            onChange={(e) => setAddress(e.target.value)}
+            rows={3}
+            className="max-w-sm"
+          />
+        </div>
+        <Button onClick={handleSave} disabled={saving} className="gap-2">
+          <Save className="h-4 w-4" />
+          {saving ? "Opslaan..." : "Opslaan"}
+        </Button>
+      </CardContent>
+    </Card>
+  );
+}
+
+// ─── Legal (Terms & Privacy) Manager ────────────────────────────────────────
+
+function LegalManager({
+  preloadedSettings,
+}: {
+  preloadedSettings: Preloaded<typeof api.siteSettings.get>;
+}) {
+  const settings = usePreloadedQuery(preloadedSettings);
+  const upsertSettings = useMutation(api.siteSettings.upsert);
+  const [terms, setTerms] = useState(settings?.termsContent || "");
+  const [privacy, setPrivacy] = useState(settings?.privacyContent || "");
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (settings) {
+      setTerms(settings.termsContent || "");
+      setPrivacy(settings.privacyContent || "");
+    }
+  }, [settings]);
+
+  const handleSave = async () => {
+    setSaving(true);
+    try {
+      await upsertSettings({
+        termsContent: terms || undefined,
+        privacyContent: privacy || undefined,
+      });
+      toast.success("Juridische teksten opgeslagen!");
+    } catch {
+      toast.error("Fout bij opslaan");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-lg bg-muted flex items-center justify-center">
+            <FileText className="h-5 w-5 text-foreground" />
+          </div>
+          <div>
+            <CardTitle>Voorwaarden & Privacybeleid</CardTitle>
+            <CardDescription>
+              Beheer je algemene voorwaarden en privacybeleid. Deze zijn te vinden via de footer.
+            </CardDescription>
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent className="space-y-6">
+        <div className="space-y-2">
+          <Label>Algemene voorwaarden</Label>
+          <Textarea
+            placeholder="Schrijf hier je algemene voorwaarden..."
+            value={terms}
+            onChange={(e) => setTerms(e.target.value)}
+            rows={12}
+            className="font-mono text-sm"
+          />
+        </div>
+        <div className="space-y-2">
+          <Label>Privacybeleid</Label>
+          <Textarea
+            placeholder="Schrijf hier je privacybeleid..."
+            value={privacy}
+            onChange={(e) => setPrivacy(e.target.value)}
+            rows={12}
+            className="font-mono text-sm"
+          />
+        </div>
+        <Button onClick={handleSave} disabled={saving} className="gap-2">
+          <Save className="h-4 w-4" />
+          {saving ? "Opslaan..." : "Opslaan"}
+        </Button>
       </CardContent>
     </Card>
   );

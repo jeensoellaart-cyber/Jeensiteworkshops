@@ -5,6 +5,7 @@ import { ConvexAuthNextjsServerProvider } from "@convex-dev/auth/nextjs/server";
 import ConvexClientProvider from "@/components/ConvexClientProvider";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { Toaster } from "@/components/ui/sonner";
+import { CookieBanner } from "./_components/CookieBanner";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -34,6 +35,7 @@ export default function RootLayout({
           >
             <ConvexClientProvider>
               {children}
+              <CookieBanner />
               <Toaster />
             </ConvexClientProvider>
           </ThemeProvider>

@@ -6,7 +6,7 @@ import { useAuthActions } from "@convex-dev/auth/react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { User, LogOut, LayoutDashboard } from "lucide-react";
+import { User, LogOut, LayoutDashboard, UserCircle } from "lucide-react";
 import Link from "next/link";
 
 export function Navbar() {
@@ -96,6 +96,16 @@ export function Navbar() {
                           </p>
                         )}
                       </div>
+                      <button
+                        onClick={() => {
+                          setUserMenuOpen(false);
+                          router.push("/dashboard?section=account");
+                        }}
+                        className="w-full flex items-center gap-2.5 px-3 py-2 text-sm rounded-lg hover:bg-muted transition-colors cursor-pointer"
+                      >
+                        <UserCircle className="h-4 w-4" />
+                        Mijn profiel
+                      </button>
                       {user.isAdmin && (
                         <button
                           onClick={() => {

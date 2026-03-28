@@ -18,6 +18,15 @@ export default defineSchema({
     siteName: v.optional(v.string()), // e.g. "Jane Sulaert"
     logoStorageId: v.optional(v.id("_storage")), // uploaded logo image
     ownerEmail: v.optional(v.string()), // email for contact notifications
+    // Contact & business info (displayed on website)
+    phone: v.optional(v.string()), // phone number
+    whatsappNumber: v.optional(v.string()), // WhatsApp number (with country code)
+    contactEmailDisplay: v.optional(v.string()), // public display email
+    kvkNumber: v.optional(v.string()), // KvK (Chamber of Commerce) number
+    businessAddress: v.optional(v.string()), // office/business address
+    // Terms & Privacy content
+    termsContent: v.optional(v.string()),
+    privacyContent: v.optional(v.string()),
   }),
 
   // Social media links (managed from dashboard)

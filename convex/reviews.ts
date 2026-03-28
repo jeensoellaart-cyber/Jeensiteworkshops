@@ -99,6 +99,32 @@ export const approve = mutation({
   },
 });
 
+// Get average ratings and review counts for all services (public)
+export const stats = query({
+  args: {},
+  handler: async (ctx) => {
+    const approved = await ctx.db
+      .query("reviews")
+      .withIndex("by_approved", (q: any) => q.eq("approved", true))
+      .take(500);
+
+    // Group by serviceId
+    const statsMap: Record<string, { total: number; count: number }> = {};
+    for (const review of approved) {
+      const key = review.serviceId;
+      if (!statsMap[key]) statsMap[key] = { total: 0, count: 0 };
+      statsMap[key].total += review.rating;
+      statsMap[key].count += 1;
+    }
+
+    return Object.entries(statsMap).map(([serviceId, { total, count }]) => ({
+      serviceId,
+      avgRating: Math.round((total / count) * 10) / 10,
+      count,
+    }));
+  },
+});
+
 // Reject / remove a review (admin only)
 export const remove = mutation({
   args: { id: v.id("reviews") },

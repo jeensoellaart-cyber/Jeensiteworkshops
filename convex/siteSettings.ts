@@ -37,6 +37,13 @@ export const upsert = mutation({
     siteName: v.optional(v.string()),
     logoStorageId: v.optional(v.id("_storage")),
     ownerEmail: v.optional(v.string()),
+    phone: v.optional(v.string()),
+    whatsappNumber: v.optional(v.string()),
+    contactEmailDisplay: v.optional(v.string()),
+    kvkNumber: v.optional(v.string()),
+    businessAddress: v.optional(v.string()),
+    termsContent: v.optional(v.string()),
+    privacyContent: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     const existing = await ctx.db.query("siteSettings").take(1);
@@ -48,6 +55,13 @@ export const upsert = mutation({
         siteName: args.siteName,
         logoStorageId: args.logoStorageId,
         ownerEmail: args.ownerEmail,
+        phone: args.phone,
+        whatsappNumber: args.whatsappNumber,
+        contactEmailDisplay: args.contactEmailDisplay,
+        kvkNumber: args.kvkNumber,
+        businessAddress: args.businessAddress,
+        termsContent: args.termsContent,
+        privacyContent: args.privacyContent,
       });
     } else {
       // Only patch fields that are explicitly provided
@@ -57,6 +71,13 @@ export const upsert = mutation({
       if (args.siteName !== undefined) patch.siteName = args.siteName;
       if (args.logoStorageId !== undefined) patch.logoStorageId = args.logoStorageId;
       if (args.ownerEmail !== undefined) patch.ownerEmail = args.ownerEmail;
+      if (args.phone !== undefined) patch.phone = args.phone;
+      if (args.whatsappNumber !== undefined) patch.whatsappNumber = args.whatsappNumber;
+      if (args.contactEmailDisplay !== undefined) patch.contactEmailDisplay = args.contactEmailDisplay;
+      if (args.kvkNumber !== undefined) patch.kvkNumber = args.kvkNumber;
+      if (args.businessAddress !== undefined) patch.businessAddress = args.businessAddress;
+      if (args.termsContent !== undefined) patch.termsContent = args.termsContent;
+      if (args.privacyContent !== undefined) patch.privacyContent = args.privacyContent;
       if (Object.keys(patch).length > 0) {
         await ctx.db.patch(existing[0]._id, patch);
       }

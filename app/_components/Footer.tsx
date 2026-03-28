@@ -3,23 +3,32 @@
 import Link from "next/link";
 import { useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
+import { Mail, Phone, MapPin, Building2 } from "lucide-react";
 
 export function Footer() {
   const year = new Date().getFullYear();
   const settings = useQuery(api.siteSettings.get);
   const siteName = settings?.siteName || "Jane Sulaert";
   const logoUrl = settings?.logoUrl || null;
+  const phone = settings?.phone;
+  const displayEmail = settings?.contactEmailDisplay;
+  const kvk = settings?.kvkNumber;
+  const address = settings?.businessAddress;
+  const hasTerms = !!settings?.termsContent;
+  const hasPrivacy = !!settings?.privacyContent;
 
   return (
-    <footer className="py-14 px-6 bg-foreground text-background relative overflow-hidden">
+    <footer className="py-16 px-6 bg-foreground text-background relative overflow-hidden">
       {/* Subtle brand glow */}
       <div className="absolute top-0 left-1/3 w-[300px] h-[200px] bg-primary/10 rounded-full blur-[100px] pointer-events-none" />
       <div className="absolute bottom-0 right-1/4 w-[250px] h-[150px] bg-brand-gold/8 rounded-full blur-[80px] pointer-events-none" />
 
       <div className="max-w-5xl mx-auto relative z-10">
-        <div className="flex flex-col md:flex-row items-center justify-between gap-6">
-          <div className="text-center md:text-left">
-            <div className="flex items-center gap-2.5 justify-center md:justify-start">
+        {/* Top section: Brand + Contact info + Nav */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-10 mb-10">
+          {/* Brand */}
+          <div>
+            <div className="flex items-center gap-2.5 mb-3">
               {logoUrl && (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
@@ -30,31 +39,96 @@ export function Footer() {
               )}
               <h3 className="text-xl font-extrabold">{siteName}</h3>
             </div>
-            <p className="text-sm mt-2 font-medium">
+            <p className="text-sm font-medium">
               <span className="text-primary font-bold">Plezier</span> ·{" "}
               <span className="text-brand-gold font-bold">Zelfexpressie</span> ·{" "}
               <span className="text-background font-bold">Creëren</span>
             </p>
           </div>
 
+          {/* Contact info */}
+          <div className="space-y-3">
+            <h4 className="text-sm font-bold uppercase tracking-wider text-background/60 mb-4">
+              Contact
+            </h4>
+            {displayEmail && (
+              <a
+                href={`mailto:${displayEmail}`}
+                className="flex items-center gap-2.5 text-sm text-background/70 hover:text-background transition-colors"
+              >
+                <Mail className="h-4 w-4 shrink-0" />
+                {displayEmail}
+              </a>
+            )}
+            {phone && (
+              <a
+                href={`tel:${phone}`}
+                className="flex items-center gap-2.5 text-sm text-background/70 hover:text-background transition-colors"
+              >
+                <Phone className="h-4 w-4 shrink-0" />
+                {phone}
+              </a>
+            )}
+            {address && (
+              <div className="flex items-start gap-2.5 text-sm text-background/70">
+                <MapPin className="h-4 w-4 shrink-0 mt-0.5" />
+                <span className="whitespace-pre-line">{address}</span>
+              </div>
+            )}
+            {kvk && (
+              <div className="flex items-center gap-2.5 text-sm text-background/70">
+                <Building2 className="h-4 w-4 shrink-0" />
+                KvK: {kvk}
+              </div>
+            )}
+          </div>
+
           {/* Navigation links */}
-          <div className="flex items-center gap-3">
-            <Link
-              href="/mijn-aanbod"
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-background/20 text-sm font-bold text-background hover:bg-background/10 transition-colors"
-            >
-              Mijn aanbod
-            </Link>
-            <Link
-              href="/ervaringen"
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-background/20 text-sm font-bold text-background hover:bg-background/10 transition-colors"
-            >
-              Ervaringen
-            </Link>
+          <div className="space-y-3">
+            <h4 className="text-sm font-bold uppercase tracking-wider text-background/60 mb-4">
+              Pagina&apos;s
+            </h4>
+            <div className="flex flex-col gap-2">
+              <Link
+                href="/mijn-aanbod"
+                className="text-sm text-background/70 hover:text-background transition-colors w-fit"
+              >
+                Mijn aanbod
+              </Link>
+              <Link
+                href="/ervaringen"
+                className="text-sm text-background/70 hover:text-background transition-colors w-fit"
+              >
+                Ervaringen
+              </Link>
+              <Link
+                href="/gallery"
+                className="text-sm text-background/70 hover:text-background transition-colors w-fit"
+              >
+                Galerij
+              </Link>
+              {hasTerms && (
+                <Link
+                  href="/voorwaarden"
+                  className="text-sm text-background/70 hover:text-background transition-colors w-fit"
+                >
+                  Algemene voorwaarden
+                </Link>
+              )}
+              {hasPrivacy && (
+                <Link
+                  href="/privacy"
+                  className="text-sm text-background/70 hover:text-background transition-colors w-fit"
+                >
+                  Privacybeleid
+                </Link>
+              )}
+            </div>
           </div>
         </div>
 
-        <div className="mt-8 pt-6 border-t border-background/10 flex flex-col sm:flex-row items-center justify-between gap-3">
+        {/* Bottom bar */}
+        <div className="pt-6 border-t border-background/10 flex flex-col sm:flex-row items-center justify-between gap-3">
           <p className="text-xs text-background/40 font-medium">
             © {year} {siteName}. Alle rechten voorbehouden.
           </p>
