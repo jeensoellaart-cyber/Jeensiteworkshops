@@ -40,9 +40,9 @@ export function HeroVideo({
           <div className="space-y-8">
             <div>
               <h1 className="text-5xl sm:text-6xl lg:text-7xl font-black leading-[1.02] tracking-tight text-foreground">
-                <span className="text-brand-gold">Plezier</span>
+                <span className="text-primary">Plezier</span>
                 <br />
-                <span className="text-primary">Zelfexpressie</span>
+                <span className="text-brand-gold">Zelfexpressie</span>
                 <br />
                 <span className="text-foreground">&amp; Creëren</span>
               </h1>
