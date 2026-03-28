@@ -1,0 +1,85 @@
+import { v } from "convex/values";
+import { query, mutation } from "./_generated/server";
+
+// Get the site settings (returns the first/only document, or null)
+export const get = query({
+  args: {},
+  handler: async (ctx) => {
+    const settings = await ctx.db.query("siteSettings").take(1);
+    if (settings.length === 0) return null;
+    const doc = settings[0];
+
+    // If there's a storage ID, resolve the URL
+    let heroVideoFileUrl: string | null = null;
+    if (doc.heroVideoStorageId) {
+      heroVideoFileUrl = await ctx.storage.getUrl(doc.heroVideoStorageId);
+    }
+
+    // Resolve logo URL
+    let logoUrl: string | null = null;
+    if (doc.logoStorageId) {
+      logoUrl = await ctx.storage.getUrl(doc.logoStorageId);
+    }
+
+    return {
+      ...doc,
+      heroVideoFileUrl,
+      logoUrl,
+    };
+  },
+});
+
+// Create or update site settings
+export const upsert = mutation({
+  args: {
+    heroVideoUrl: v.optional(v.string()),
+    heroVideoStorageId: v.optional(v.id("_storage")),
+    siteName: v.optional(v.string()),
+    logoStorageId: v.optional(v.id("_storage")),
+    ownerEmail: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    const existing = await ctx.db.query("siteSettings").take(1);
+
+    if (existing.length === 0) {
+      await ctx.db.insert("siteSettings", {
+        heroVideoUrl: args.heroVideoUrl,
+        heroVideoStorageId: args.heroVideoStorageId,
+        siteName: args.siteName,
+        logoStorageId: args.logoStorageId,
+        ownerEmail: args.ownerEmail,
+      });
+    } else {
+      // Only patch fields that are explicitly provided
+      const patch: Record<string, unknown> = {};
+      if (args.heroVideoUrl !== undefined) patch.heroVideoUrl = args.heroVideoUrl;
+      if (args.heroVideoStorageId !== undefined) patch.heroVideoStorageId = args.heroVideoStorageId;
+      if (args.siteName !== undefined) patch.siteName = args.siteName;
+      if (args.logoStorageId !== undefined) patch.logoStorageId = args.logoStorageId;
+      if (args.ownerEmail !== undefined) patch.ownerEmail = args.ownerEmail;
+      if (Object.keys(patch).length > 0) {
+        await ctx.db.patch(existing[0]._id, patch);
+      }
+    }
+  },
+});
+
+// Remove logo (set to undefined)
+export const removeLogo = mutation({
+  args: {},
+  handler: async (ctx) => {
+    const existing = await ctx.db.query("siteSettings").take(1);
+    if (existing.length > 0 && existing[0].logoStorageId) {
+      await ctx.storage.delete(existing[0].logoStorageId);
+      await ctx.db.patch(existing[0]._id, { logoStorageId: undefined });
+    }
+  },
+});
+
+// Generate an upload URL for video file uploads
+export const generateUploadUrl = mutation({
+  args: {},
+  handler: async (ctx) => {
+    return await ctx.storage.generateUploadUrl();
+  },
+});
