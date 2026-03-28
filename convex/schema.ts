@@ -62,6 +62,7 @@ export default defineSchema({
         v.object({
           title: v.string(),
           description: v.string(),
+          duration: v.optional(v.string()), // e.g. "90 min", "2 uur"
         })
       )
     ),
@@ -71,12 +72,26 @@ export default defineSchema({
     .index("by_order", ["order"])
     .index("by_category", ["category"]),
 
-  // Ervaringen / Testimonials
+  // Reviews for services (public submission, admin approval)
+  reviews: defineTable({
+    serviceId: v.id("services"),
+    name: v.string(), // reviewer name
+    email: v.optional(v.string()), // reviewer email (optional, not displayed)
+    rating: v.number(), // 1-5 stars
+    text: v.string(), // review text
+    approved: v.boolean(), // must be approved by admin before shown
+  })
+    .index("by_serviceId", ["serviceId"])
+    .index("by_approved", ["approved"])
+    .index("by_serviceId_and_approved", ["serviceId", "approved"]),
+
+  // Ervaringen / Work experiences (CV-style)
   ervaringen: defineTable({
-    name: v.string(), // person name
-    role: v.optional(v.string()), // e.g. "Leerkracht basisschool De Vlinder"
-    text: v.string(), // testimonial text
-    rating: v.optional(v.number()), // 1-5 stars
+    title: v.string(), // project name or title
+    organization: v.string(), // school, company, organization name
+    description: v.optional(v.string()), // description of the work/project
+    date: v.optional(v.string()), // e.g. "Maart 2024", "Sep 2023 - Jan 2024"
+    imageStorageId: v.optional(v.id("_storage")), // optional photo
     order: v.number(),
   }).index("by_order", ["order"]),
 

@@ -14,24 +14,35 @@ async function assertAdmin(ctx: any) {
     throw new Error("Geen admin rechten");
 }
 
-// List all ervaringen ordered
+// List all ervaringen ordered, resolving image URLs
 export const list = query({
   args: {},
   handler: async (ctx) => {
-    return await ctx.db
+    const items = await ctx.db
       .query("ervaringen")
       .withIndex("by_order")
       .take(50);
+
+    return await Promise.all(
+      items.map(async (item) => {
+        let imageUrl: string | null = null;
+        if (item.imageStorageId) {
+          imageUrl = await ctx.storage.getUrl(item.imageStorageId);
+        }
+        return { ...item, imageUrl };
+      })
+    );
   },
 });
 
 // Add a new ervaring
 export const add = mutation({
   args: {
-    name: v.string(),
-    role: v.optional(v.string()),
-    text: v.string(),
-    rating: v.optional(v.number()),
+    title: v.string(),
+    organization: v.string(),
+    description: v.optional(v.string()),
+    date: v.optional(v.string()),
+    imageStorageId: v.optional(v.id("_storage")),
   },
   handler: async (ctx, args) => {
     await assertAdmin(ctx);
@@ -52,10 +63,11 @@ export const add = mutation({
 export const update = mutation({
   args: {
     id: v.id("ervaringen"),
-    name: v.string(),
-    role: v.optional(v.string()),
-    text: v.string(),
-    rating: v.optional(v.number()),
+    title: v.string(),
+    organization: v.string(),
+    description: v.optional(v.string()),
+    date: v.optional(v.string()),
+    imageStorageId: v.optional(v.id("_storage")),
   },
   handler: async (ctx, args) => {
     await assertAdmin(ctx);
@@ -63,10 +75,11 @@ export const update = mutation({
     if (!existing) throw new Error("Ervaring niet gevonden");
 
     await ctx.db.replace(args.id, {
-      name: args.name,
-      role: args.role,
-      text: args.text,
-      rating: args.rating,
+      title: args.title,
+      organization: args.organization,
+      description: args.description,
+      date: args.date,
+      imageStorageId: args.imageStorageId,
       order: existing.order,
     });
   },
@@ -77,56 +90,34 @@ export const remove = mutation({
   args: { id: v.id("ervaringen") },
   handler: async (ctx, args) => {
     await assertAdmin(ctx);
+    const existing = await ctx.db.get(args.id);
+    if (existing?.imageStorageId) {
+      await ctx.storage.delete(existing.imageStorageId);
+    }
     await ctx.db.delete(args.id);
   },
 });
 
-// Seed example ervaringen data (admin only, one-time use)
-export const seed = mutation({
+// Generate upload URL for ervaring images
+export const generateUploadUrl = mutation({
   args: {},
   handler: async (ctx) => {
     await assertAdmin(ctx);
+    return await ctx.storage.generateUploadUrl();
+  },
+});
 
-    // Check if data already exists
-    const existing = await ctx.db.query("ervaringen").take(1);
-    if (existing.length > 0) {
-      throw new Error("Er zijn al ervaringen aanwezig. Verwijder ze eerst als je opnieuw wilt seeden.");
+// Remove image from an ervaring
+export const removeImage = mutation({
+  args: { id: v.id("ervaringen") },
+  handler: async (ctx, args) => {
+    await assertAdmin(ctx);
+    const existing = await ctx.db.get(args.id);
+    if (!existing) throw new Error("Ervaring niet gevonden");
+    if (existing.imageStorageId) {
+      await ctx.storage.delete(existing.imageStorageId);
     }
-
-    const examples = [
-      {
-        name: "Mevrouw De Vries",
-        role: "Leerkracht Basisschool De Vlinder",
-        text: "Jane weet kinderen op een unieke manier te inspireren. Na haar filmworkshop waren de leerlingen nog weken enthousiast. De manier waarop ze de kinderen begeleidde was professioneel en tegelijkertijd heel toegankelijk.",
-        rating: 5,
-        order: 0,
-      },
-      {
-        name: "Meneer Janssen",
-        role: "Directeur Basisschool Het Kompas",
-        text: "De schrijfworkshops van Jane zijn een verrijking voor ons naschools programma. Kinderen die normaal niet graag schrijven, gingen ineens met plezier aan de slag. Haar creativiteit werkt aanstekelijk!",
-        rating: 5,
-        order: 1,
-      },
-      {
-        name: "Lisa van den Berg",
-        role: "Ouder",
-        text: "Mijn dochter heeft de 5-daagse filmworkshop gevolgd en kwam elke dag stralend thuis. Ze heeft zoveel geleerd over samenwerken, verhalen vertellen en filmmaken. Een fantastische ervaring!",
-        rating: 5,
-        order: 2,
-      },
-      {
-        name: "Juf Marieke",
-        role: "Groepsleerkracht groep 7",
-        text: "Wat een energie brengt Jane mee! De kinderen waren vanaf het eerste moment betrokken. Het eindresultaat – hun eigen korte film – was indrukwekkend. Aanrader voor elke school.",
-        rating: 4,
-        order: 3,
-      },
-    ];
-
-    for (const item of examples) {
-      await ctx.db.insert("ervaringen", item);
-    }
+    await ctx.db.patch(args.id, { imageStorageId: undefined });
   },
 });
 

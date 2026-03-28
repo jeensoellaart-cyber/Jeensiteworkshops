@@ -15,6 +15,7 @@ import type * as galleryImages from "../galleryImages.js";
 import type * as http from "../http.js";
 import type * as myStory from "../myStory.js";
 import type * as pillars from "../pillars.js";
+import type * as reviews from "../reviews.js";
 import type * as sendEmail from "../sendEmail.js";
 import type * as serviceCategories from "../serviceCategories.js";
 import type * as services from "../services.js";
@@ -37,6 +38,7 @@ declare const fullApi: ApiFromModules<{
   http: typeof http;
   myStory: typeof myStory;
   pillars: typeof pillars;
+  reviews: typeof reviews;
   sendEmail: typeof sendEmail;
   serviceCategories: typeof serviceCategories;
   services: typeof services;

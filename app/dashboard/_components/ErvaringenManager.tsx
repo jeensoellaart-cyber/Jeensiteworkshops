@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { Preloaded, usePreloadedQuery, useMutation } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { Button } from "@/components/ui/button";
@@ -24,12 +24,15 @@ import {
 } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import {
-  Star,
+  Briefcase,
   Plus,
   Trash2,
   Pencil,
   GripVertical,
-  Quote,
+  UploadCloud,
+  ImageIcon,
+  X,
+  Calendar,
 } from "lucide-react";
 import { Id } from "@/convex/_generated/dataModel";
 import { DragDropContext, Droppable, Draggable } from "@hello-pangea/dnd";
@@ -44,22 +47,29 @@ export function ErvaringenManager({
   const updateErvaring = useMutation(api.ervaringen.update);
   const removeErvaring = useMutation(api.ervaringen.remove);
   const reorderErvaringen = useMutation(api.ervaringen.reorder);
-  const seedErvaringen = useMutation(api.ervaringen.seed);
+  const generateUploadUrl = useMutation(api.ervaringen.generateUploadUrl);
+  const removeImage = useMutation(api.ervaringen.removeImage);
 
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingId, setEditingId] = useState<Id<"ervaringen"> | null>(null);
 
-  const [name, setName] = useState("");
-  const [role, setRole] = useState("");
-  const [text, setText] = useState("");
-  const [rating, setRating] = useState<number>(5);
+  const [title, setTitle] = useState("");
+  const [organization, setOrganization] = useState("");
+  const [description, setDescription] = useState("");
+  const [date, setDate] = useState("");
+  const [imageStorageId, setImageStorageId] = useState<Id<"_storage"> | null>(
+    null
+  );
+  const [isUploading, setIsUploading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const resetForm = () => {
-    setName("");
-    setRole("");
-    setText("");
-    setRating(5);
+    setTitle("");
+    setOrganization("");
+    setDescription("");
+    setDate("");
+    setImageStorageId(null);
     setEditingId(null);
     setDialogOpen(false);
   };
@@ -71,16 +81,52 @@ export function ErvaringenManager({
 
   const openEdit = (ervaring: (typeof ervaringen)[0]) => {
     setEditingId(ervaring._id);
-    setName(ervaring.name);
-    setRole(ervaring.role || "");
-    setText(ervaring.text);
-    setRating(ervaring.rating ?? 5);
+    setTitle(ervaring.title);
+    setOrganization(ervaring.organization);
+    setDescription(ervaring.description || "");
+    setDate(ervaring.date || "");
+    setImageStorageId(ervaring.imageStorageId ?? null);
     setDialogOpen(true);
   };
 
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      toast.error("Selecteer een afbeelding (PNG, JPG, etc.)");
+      return;
+    }
+    setIsUploading(true);
+    try {
+      const uploadUrl = await generateUploadUrl();
+      const result = await fetch(uploadUrl, {
+        method: "POST",
+        headers: { "Content-Type": file.type },
+        body: file,
+      });
+      const { storageId } = await result.json();
+      if (storageId) {
+        setImageStorageId(storageId);
+        toast.success("Afbeelding geüpload!");
+      }
+    } catch {
+      toast.error("Fout bij uploaden");
+    } finally {
+      setIsUploading(false);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    }
+  };
+
+  const handleRemoveImage = () => {
+    if (editingId && imageStorageId) {
+      removeImage({ id: editingId }).catch(() => {});
+    }
+    setImageStorageId(null);
+  };
+
   const handleSubmit = async () => {
-    if (!name.trim() || !text.trim()) {
-      toast.error("Naam en tekst zijn verplicht");
+    if (!title.trim() || !organization.trim()) {
+      toast.error("Titel en organisatie zijn verplicht");
       return;
     }
     setIsSaving(true);
@@ -88,18 +134,20 @@ export function ErvaringenManager({
       if (editingId) {
         await updateErvaring({
           id: editingId,
-          name: name.trim(),
-          role: role.trim() || undefined,
-          text: text.trim(),
-          rating: rating || undefined,
+          title: title.trim(),
+          organization: organization.trim(),
+          description: description.trim() || undefined,
+          date: date.trim() || undefined,
+          imageStorageId: imageStorageId ?? undefined,
         });
         toast.success("Ervaring bijgewerkt");
       } else {
         await addErvaring({
-          name: name.trim(),
-          role: role.trim() || undefined,
-          text: text.trim(),
-          rating: rating || undefined,
+          title: title.trim(),
+          organization: organization.trim(),
+          description: description.trim() || undefined,
+          date: date.trim() || undefined,
+          imageStorageId: imageStorageId ?? undefined,
         });
         toast.success("Ervaring toegevoegd");
       }
@@ -134,6 +182,11 @@ export function ErvaringenManager({
     }
   };
 
+  // Find image URL for the current editing ervaring
+  const currentImageUrl = editingId
+    ? ervaringen.find((e) => e._id === editingId)?.imageUrl
+    : null;
+
   return (
     <>
       <Card>
@@ -141,12 +194,12 @@ export function ErvaringenManager({
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-lg bg-brand-gold/10 flex items-center justify-center">
-                <Quote className="h-5 w-5 text-brand-gold" />
+                <Briefcase className="h-5 w-5 text-brand-gold" />
               </div>
               <div>
                 <CardTitle>Ervaringen</CardTitle>
                 <CardDescription>
-                  Beheer ervaringen en testimonials van klanten.
+                  Beheer je werkervaring en projecten (CV-stijl).
                 </CardDescription>
               </div>
             </div>
@@ -188,36 +241,42 @@ export function ErvaringenManager({
                             >
                               <GripVertical className="h-5 w-5" />
                             </div>
+
+                            {/* Thumbnail */}
+                            {ervaring.imageUrl && (
+                              <div className="w-14 h-14 rounded-lg overflow-hidden bg-muted shrink-0">
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                <img
+                                  src={ervaring.imageUrl}
+                                  alt={ervaring.title}
+                                  className="w-full h-full object-cover"
+                                />
+                              </div>
+                            )}
+
                             <div
                               className="flex-1 min-w-0 cursor-pointer"
                               onClick={() => openEdit(ervaring)}
                             >
-                              <div className="flex items-center gap-2 mb-1">
-                                <h4 className="font-semibold text-foreground">
-                                  {ervaring.name}
-                                </h4>
-                                {ervaring.rating && (
-                                  <div className="flex">
-                                    {Array.from({ length: ervaring.rating }).map(
-                                      (_, i) => (
-                                        <Star
-                                          key={i}
-                                          className="h-3.5 w-3.5 fill-brand-gold text-brand-gold"
-                                        />
-                                      )
-                                    )}
-                                  </div>
-                                )}
-                              </div>
-                              {ervaring.role && (
-                                <p className="text-xs text-muted-foreground mb-1">
-                                  {ervaring.role}
+                              <h4 className="font-semibold text-foreground">
+                                {ervaring.title}
+                              </h4>
+                              <p className="text-sm text-muted-foreground">
+                                {ervaring.organization}
+                              </p>
+                              {ervaring.date && (
+                                <p className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1">
+                                  <Calendar className="h-3 w-3" />
+                                  {ervaring.date}
                                 </p>
                               )}
-                              <p className="text-sm text-muted-foreground line-clamp-2">
-                                &ldquo;{ervaring.text}&rdquo;
-                              </p>
+                              {ervaring.description && (
+                                <p className="text-xs text-muted-foreground mt-1 line-clamp-2">
+                                  {ervaring.description}
+                                </p>
+                              )}
                             </div>
+
                             <div className="flex gap-1 shrink-0">
                               <Button
                                 variant="ghost"
@@ -246,25 +305,9 @@ export function ErvaringenManager({
               </Droppable>
             </DragDropContext>
           ) : (
-            <div className="text-center py-12 text-muted-foreground space-y-4">
-              <Quote className="h-12 w-12 mx-auto mb-3 opacity-30" />
+            <div className="text-center py-12 text-muted-foreground">
+              <Briefcase className="h-12 w-12 mx-auto mb-3 opacity-30" />
               <p className="text-sm">Nog geen ervaringen toegevoegd</p>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={async () => {
-                  try {
-                    await seedErvaringen({});
-                    toast.success("Voorbeelddata toegevoegd!");
-                  } catch {
-                    toast.error("Fout bij laden van voorbeelddata");
-                  }
-                }}
-                className="gap-2"
-              >
-                <Plus className="h-4 w-4" />
-                Voorbeelddata laden
-              </Button>
             </div>
           )}
         </CardContent>
@@ -282,56 +325,92 @@ export function ErvaringenManager({
             </DialogTitle>
             <DialogDescription>
               {editingId
-                ? "Pas deze ervaring aan."
-                : "Voeg een nieuwe ervaring of testimonial toe."}
+                ? "Pas deze werkervaring aan."
+                : "Voeg een nieuwe werkervaring of project toe."}
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-4">
+          <div className="space-y-4 max-h-[65vh] overflow-y-auto pr-1">
             <div className="space-y-2">
-              <Label>Naam *</Label>
+              <Label>Projectnaam / Titel *</Label>
               <Input
-                placeholder="bijv. Mevrouw De Vries"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
+                placeholder="bijv. Filmworkshop groep 7"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
               />
             </div>
             <div className="space-y-2">
-              <Label>Rol / functie (optioneel)</Label>
+              <Label>School / Organisatie *</Label>
               <Input
-                placeholder="bijv. Leerkracht Basisschool De Vlinder"
-                value={role}
-                onChange={(e) => setRole(e.target.value)}
+                placeholder="bijv. Basisschool De Vlinder"
+                value={organization}
+                onChange={(e) => setOrganization(e.target.value)}
               />
             </div>
             <div className="space-y-2">
-              <Label>Tekst / quote *</Label>
+              <Label>Datum / Periode (optioneel)</Label>
+              <Input
+                placeholder="bijv. Maart 2024 of Sep 2023 - Jan 2024"
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>Beschrijving (optioneel)</Label>
               <Textarea
-                placeholder="Wat zeiden ze over jouw werk?"
-                value={text}
-                onChange={(e) => setText(e.target.value)}
+                placeholder="Beschrijf wat je hebt gedaan..."
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
                 rows={4}
               />
             </div>
+
+            {/* Image upload */}
             <div className="space-y-2">
-              <Label>Beoordeling (1-5 sterren)</Label>
-              <div className="flex gap-1">
-                {[1, 2, 3, 4, 5].map((star) => (
+              <Label className="flex items-center gap-2">
+                <ImageIcon className="h-4 w-4" />
+                Foto (optioneel)
+              </Label>
+
+              {(imageStorageId && currentImageUrl) ? (
+                <div className="relative w-40 h-28 rounded-lg overflow-hidden bg-muted border border-border">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={currentImageUrl}
+                    alt="Preview"
+                    className="w-full h-full object-cover"
+                  />
                   <button
-                    key={star}
                     type="button"
-                    onClick={() => setRating(star)}
-                    className="p-0.5 cursor-pointer"
+                    onClick={handleRemoveImage}
+                    className="absolute top-1 right-1 h-6 w-6 rounded-full bg-destructive text-destructive-foreground flex items-center justify-center hover:bg-destructive/90"
                   >
-                    <Star
-                      className={`h-6 w-6 transition-colors ${
-                        star <= rating
-                          ? "fill-brand-gold text-brand-gold"
-                          : "text-muted-foreground/30"
-                      }`}
-                    />
+                    <X className="h-3 w-3" />
                   </button>
-                ))}
-              </div>
+                </div>
+              ) : (
+                <div>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/*"
+                    onChange={handleImageUpload}
+                    className="hidden"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={isUploading}
+                    className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-md border border-input bg-background hover:bg-muted cursor-pointer transition-colors"
+                  >
+                    {isUploading ? (
+                      <span className="h-4 w-4 border-2 border-primary/30 border-t-primary rounded-full animate-spin" />
+                    ) : (
+                      <UploadCloud className="h-4 w-4" />
+                    )}
+                    Foto uploaden
+                  </button>
+                </div>
+              )}
             </div>
           </div>
           <DialogFooter>

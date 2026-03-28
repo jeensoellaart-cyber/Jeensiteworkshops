@@ -1,10 +1,11 @@
 "use client";
 
-import { Preloaded, usePreloadedQuery, useMutation } from "convex/react";
+import { Preloaded, usePreloadedQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
-import { Banknote, CheckCircle2, Mail } from "lucide-react";
+import { Banknote, CheckCircle2, Clock, Mail, ArrowRight } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useState, useEffect } from "react";
+import Link from "next/link";
 import {
   FilmBackgroundIcons,
   SchrijvenBackgroundIcons,
@@ -171,15 +172,16 @@ export function AanbodPage({
                             </span>
                           )}
 
-                          <h2
-                            className={`text-2xl font-extrabold text-foreground mb-3 transition-colors ${
+                          <Link
+                            href={`/mijn-aanbod/${service._id}`}
+                            className={`text-2xl font-extrabold text-foreground mb-3 transition-colors block hover:underline decoration-2 underline-offset-4 ${
                               color === "primary"
                                 ? "group-hover:text-primary"
                                 : "group-hover:text-brand-gold"
                             }`}
                           >
                             {service.title}
-                          </h2>
+                          </Link>
                           {service.description && (
                             <p className="text-muted-foreground leading-relaxed">
                               {service.description}
@@ -194,6 +196,7 @@ export function AanbodPage({
                                   feature: {
                                     title: string;
                                     description: string;
+                                    duration?: string;
                                   },
                                   idx: number
                                 ) => (
@@ -208,22 +211,24 @@ export function AanbodPage({
                                           : "text-brand-gold"
                                       }`}
                                     />
-                                    <div>
-                                      {feature.title && (
-                                        <span className="font-bold text-foreground text-sm">
-                                          {feature.title}
-                                        </span>
-                                      )}
-                                      {feature.title &&
-                                        feature.description && (
-                                          <span className="text-muted-foreground text-sm">
-                                            {" — "}
+                                    <div className="flex-1">
+                                      <div className="flex items-center gap-2 flex-wrap">
+                                        {feature.title && (
+                                          <span className="font-bold text-foreground text-sm">
+                                            {feature.title}
                                           </span>
                                         )}
+                                        {feature.duration && (
+                                          <span className="flex items-center gap-1 text-xs font-medium text-muted-foreground bg-muted px-2 py-0.5 rounded-full">
+                                            <Clock className="h-3 w-3" />
+                                            {feature.duration}
+                                          </span>
+                                        )}
+                                      </div>
                                       {feature.description && (
-                                        <span className="text-muted-foreground text-sm">
+                                        <p className="text-muted-foreground text-sm mt-0.5">
                                           {feature.description}
-                                        </span>
+                                        </p>
                                       )}
                                     </div>
                                   </div>
@@ -231,6 +236,19 @@ export function AanbodPage({
                               )}
                             </div>
                           )}
+
+                          {/* Detail link */}
+                          <Link
+                            href={`/mijn-aanbod/${service._id}`}
+                            className={`inline-flex items-center gap-2 mt-6 text-sm font-bold transition-colors ${
+                              color === "primary"
+                                ? "text-primary hover:text-primary/80"
+                                : "text-brand-gold hover:text-brand-gold/80"
+                            }`}
+                          >
+                            Bekijk details
+                            <ArrowRight className="h-4 w-4" />
+                          </Link>
                         </div>
 
                         {/* Price sidebar + Contact button */}

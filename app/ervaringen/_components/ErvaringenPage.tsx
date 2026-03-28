@@ -2,7 +2,7 @@
 
 import { Preloaded, usePreloadedQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
-import { Star, Quote } from "lucide-react";
+import { Calendar, Briefcase } from "lucide-react";
 
 export function ErvaringenPage({
   preloadedErvaringen,
@@ -27,42 +27,43 @@ export function ErvaringenPage({
             {ervaringen.map((ervaring) => (
               <div
                 key={ervaring._id}
-                className="group rounded-2xl border border-border bg-card/80 backdrop-blur-sm p-8 md:p-10 transition-all duration-300 hover:shadow-xl relative"
+                className="group rounded-2xl border border-border bg-card/80 backdrop-blur-sm overflow-hidden transition-all duration-300 hover:shadow-xl"
               >
-                {/* Quote icon */}
-                <Quote className="h-10 w-10 text-brand-gold/15 absolute top-8 right-8" />
-
-                {/* Stars */}
-                {ervaring.rating && (
-                  <div className="flex gap-0.5 mb-5">
-                    {Array.from({ length: ervaring.rating }).map((_, i) => (
-                      <Star
-                        key={i}
-                        className="h-5 w-5 fill-brand-gold text-brand-gold"
+                <div className="flex flex-col md:flex-row">
+                  {/* Image */}
+                  {ervaring.imageUrl && (
+                    <div className="md:w-64 md:shrink-0">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={ervaring.imageUrl}
+                        alt={ervaring.title}
+                        className="w-full h-56 md:h-full object-cover"
                       />
-                    ))}
-                  </div>
-                )}
+                    </div>
+                  )}
 
-                {/* Text */}
-                <p className="text-muted-foreground leading-relaxed text-base md:text-lg mb-6">
-                  &ldquo;{ervaring.text}&rdquo;
-                </p>
-
-                {/* Author */}
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-brand-gold/10 flex items-center justify-center">
-                    <span className="text-brand-gold font-bold text-sm">
-                      {ervaring.name.charAt(0).toUpperCase()}
-                    </span>
-                  </div>
-                  <div>
-                    <p className="font-bold text-foreground">
-                      {ervaring.name}
-                    </p>
-                    {ervaring.role && (
-                      <p className="text-sm text-muted-foreground">
-                        {ervaring.role}
+                  {/* Content */}
+                  <div className="flex-1 p-8 md:p-10">
+                    <div className="flex items-start justify-between gap-4 mb-3">
+                      <div>
+                        <h2 className="text-xl md:text-2xl font-extrabold text-foreground group-hover:text-primary transition-colors">
+                          {ervaring.title}
+                        </h2>
+                        <p className="text-sm font-medium text-muted-foreground flex items-center gap-1.5 mt-1">
+                          <Briefcase className="h-4 w-4" />
+                          {ervaring.organization}
+                        </p>
+                      </div>
+                      {ervaring.date && (
+                        <span className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground bg-muted px-3 py-1.5 rounded-full shrink-0">
+                          <Calendar className="h-3.5 w-3.5" />
+                          {ervaring.date}
+                        </span>
+                      )}
+                    </div>
+                    {ervaring.description && (
+                      <p className="text-muted-foreground leading-relaxed mt-4">
+                        {ervaring.description}
                       </p>
                     )}
                   </div>

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Preloaded, usePreloadedQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
-import { Star, ArrowRight, Quote } from "lucide-react";
+import { ArrowRight, Calendar, Briefcase } from "lucide-react";
 
 export function Ervaringen({
   preloadedErvaringen,
@@ -28,42 +28,50 @@ export function Ervaringen({
           Ervaringen
         </h2>
 
-        <div className="grid md:grid-cols-3 gap-6">
+        <div className="space-y-6">
           {visible.map((ervaring) => (
             <div
               key={ervaring._id}
-              className="group rounded-2xl border border-border bg-card/80 backdrop-blur-sm p-8 transition-all duration-300 hover:shadow-xl hover:-translate-y-1 relative"
+              className="group rounded-2xl border border-border bg-card/80 backdrop-blur-sm overflow-hidden transition-all duration-300 hover:shadow-xl hover:-translate-y-0.5"
             >
-              {/* Quote icon */}
-              <Quote className="h-8 w-8 text-brand-gold/20 absolute top-6 right-6" />
-
-              {/* Stars */}
-              {ervaring.rating && (
-                <div className="flex gap-0.5 mb-4">
-                  {Array.from({ length: ervaring.rating }).map((_, i) => (
-                    <Star
-                      key={i}
-                      className="h-4 w-4 fill-brand-gold text-brand-gold"
+              <div className="flex flex-col md:flex-row">
+                {/* Image */}
+                {ervaring.imageUrl && (
+                  <div className="md:w-48 md:shrink-0">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={ervaring.imageUrl}
+                      alt={ervaring.title}
+                      className="w-full h-48 md:h-full object-cover"
                     />
-                  ))}
-                </div>
-              )}
-
-              {/* Text */}
-              <p className="text-muted-foreground leading-relaxed text-sm mb-6 line-clamp-4">
-                &ldquo;{ervaring.text}&rdquo;
-              </p>
-
-              {/* Author */}
-              <div className="mt-auto">
-                <p className="font-bold text-foreground text-sm">
-                  {ervaring.name}
-                </p>
-                {ervaring.role && (
-                  <p className="text-xs text-muted-foreground mt-0.5">
-                    {ervaring.role}
-                  </p>
+                  </div>
                 )}
+
+                {/* Content */}
+                <div className="flex-1 p-6 md:p-8">
+                  <div className="flex items-start justify-between gap-4 mb-2">
+                    <div>
+                      <h3 className="text-lg font-bold text-foreground group-hover:text-primary transition-colors">
+                        {ervaring.title}
+                      </h3>
+                      <p className="text-sm font-medium text-muted-foreground flex items-center gap-1.5 mt-0.5">
+                        <Briefcase className="h-3.5 w-3.5" />
+                        {ervaring.organization}
+                      </p>
+                    </div>
+                    {ervaring.date && (
+                      <span className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground bg-muted px-3 py-1 rounded-full shrink-0">
+                        <Calendar className="h-3 w-3" />
+                        {ervaring.date}
+                      </span>
+                    )}
+                  </div>
+                  {ervaring.description && (
+                    <p className="text-muted-foreground text-sm leading-relaxed mt-3 line-clamp-3">
+                      {ervaring.description}
+                    </p>
+                  )}
+                </div>
               </div>
             </div>
           ))}
@@ -75,7 +83,7 @@ export function Ervaringen({
               href="/ervaringen"
               className="inline-flex items-center gap-2 px-8 py-3.5 rounded-full bg-primary text-primary-foreground font-bold text-sm hover:bg-primary/90 transition-colors shadow-lg shadow-primary/25"
             >
-              Meer ervaringen
+              Alle ervaringen
               <ArrowRight className="h-4 w-4" />
             </Link>
           </div>

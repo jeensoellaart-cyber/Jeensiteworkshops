@@ -16,6 +16,7 @@ import { UsersManager } from "./UsersManager";
 import { SiteSettingsManager } from "./SiteSettingsManager";
 import { ErvaringenManager } from "./ErvaringenManager";
 import { AccountManager } from "./AccountManager";
+import { ReviewsManager } from "./ReviewsManager";
 import { DashboardAuth } from "./DashboardAuth";
 import {
   Film,
@@ -37,6 +38,7 @@ import {
   User,
   Mail,
   Save,
+  MessageSquareText,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -69,6 +71,7 @@ const SIDEBAR_ITEMS: SidebarItem[] = [
   { id: "story", label: "Verhaal", icon: <BookOpen className="h-4 w-4" />, group: "Content" },
   { id: "pillars", label: "Pilaren", icon: <Gem className="h-4 w-4" />, group: "Content" },
   { id: "ervaringen", label: "Ervaringen", icon: <Quote className="h-4 w-4" />, group: "Content" },
+  { id: "reviews", label: "Reviews", icon: <MessageSquareText className="h-4 w-4" />, group: "Content" },
   { id: "social", label: "Social Media", icon: <Share2 className="h-4 w-4" />, group: "Communicatie" },
   { id: "messages", label: "Berichten", icon: <MessageSquare className="h-4 w-4" />, group: "Communicatie" },
   { id: "contact-email", label: "Contact E-mail", icon: <Mail className="h-4 w-4" />, group: "Communicatie" },
@@ -191,6 +194,8 @@ export function DashboardShell({
         return <PillarsManager preloadedPillars={preloadedPillars} />;
       case "ervaringen":
         return <ErvaringenManager preloadedErvaringen={preloadedErvaringen} />;
+      case "reviews":
+        return <ReviewsManager />;
       case "social":
         return <SocialLinksManager preloadedSocialLinks={preloadedSocialLinks} />;
       case "messages":

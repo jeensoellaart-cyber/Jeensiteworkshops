@@ -17,6 +17,7 @@ async function assertAdmin(ctx: any) {
 const featureValidator = v.object({
   title: v.string(),
   description: v.string(),
+  duration: v.optional(v.string()),
 });
 
 // List all services ordered, resolving image URLs
@@ -41,6 +42,24 @@ export const list = query({
         return { ...service, imageUrls };
       })
     );
+  },
+});
+
+// Get a single service by ID (for detail page)
+export const getById = query({
+  args: { id: v.id("services") },
+  handler: async (ctx, args) => {
+    const service = await ctx.db.get(args.id);
+    if (!service) return null;
+
+    let imageUrls: string[] = [];
+    if (service.imageStorageIds && service.imageStorageIds.length > 0) {
+      const urls = await Promise.all(
+        service.imageStorageIds.map((id) => ctx.storage.getUrl(id))
+      );
+      imageUrls = urls.filter((url): url is string => url !== null);
+    }
+    return { ...service, imageUrls };
   },
 });
 

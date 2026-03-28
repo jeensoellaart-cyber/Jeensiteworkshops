@@ -44,7 +44,7 @@ import {
 import { Id } from "@/convex/_generated/dataModel";
 import { DragDropContext, Droppable, Draggable } from "@hello-pangea/dnd";
 
-type Feature = { title: string; description: string };
+type Feature = { title: string; description: string; duration?: string };
 
 const PRICE_UNIT_OPTIONS = [
   { value: "per les", label: "Per les" },
@@ -121,6 +121,7 @@ export function ServicesManager({
         ? service.features.map((f) => ({
             title: f.title,
             description: f.description,
+            duration: (f as any).duration || "",
           }))
         : []
     );
@@ -129,7 +130,7 @@ export function ServicesManager({
   };
 
   const addFeature = () => {
-    setFeatures((prev) => [...prev, { title: "", description: "" }]);
+    setFeatures((prev) => [...prev, { title: "", description: "", duration: "" }]);
   };
 
   const updateFeature = (
@@ -193,9 +194,13 @@ export function ServicesManager({
     }
 
     try {
-      const cleanFeatures = features.filter(
-        (f) => f.title.trim() || f.description.trim()
-      );
+      const cleanFeatures = features
+        .filter((f) => f.title.trim() || f.description.trim())
+        .map((f) => ({
+          title: f.title.trim(),
+          description: f.description.trim(),
+          ...(f.duration?.trim() ? { duration: f.duration.trim() } : {}),
+        }));
 
       if (editingId) {
         await updateService({
@@ -451,14 +456,24 @@ export function ServicesManager({
                   {index + 1}
                 </span>
                 <div className="flex-1 space-y-2">
-                  <Input
-                    placeholder="Feature titel (bijv. Les 1: Introductie)"
-                    value={feature.title}
-                    onChange={(e) =>
-                      updateFeature(index, "title", e.target.value)
-                    }
-                    className="h-9 text-sm"
-                  />
+                  <div className="flex gap-2">
+                    <Input
+                      placeholder="Feature titel (bijv. Les 1: Introductie)"
+                      value={feature.title}
+                      onChange={(e) =>
+                        updateFeature(index, "title", e.target.value)
+                      }
+                      className="h-9 text-sm flex-1"
+                    />
+                    <Input
+                      placeholder="Duur (bijv. 90 min)"
+                      value={feature.duration || ""}
+                      onChange={(e) =>
+                        updateFeature(index, "duration", e.target.value)
+                      }
+                      className="h-9 text-sm w-32"
+                    />
+                  </div>
                   <Textarea
                     placeholder="Beschrijving van deze feature..."
                     value={feature.description}
