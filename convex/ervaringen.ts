@@ -33,6 +33,20 @@ export const list = query({
   },
 });
 
+export const getById = query({
+  args: { id: v.id("ervaringen") },
+  handler: async (ctx, args) => {
+    const item = await ctx.db.get(args.id);
+    if (!item) return null;
+
+    let imageUrl: string | null = null;
+    if (item.imageStorageId) {
+      imageUrl = await ctx.storage.getUrl(item.imageStorageId);
+    }
+    return { ...item, imageUrl };
+  },
+});
+
 export const add = mutation({
   args: {
     title: v.string(),

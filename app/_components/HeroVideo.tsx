@@ -92,7 +92,7 @@ export function HeroVideo({
 
         <div className="max-w-5xl mx-auto px-4 md:px-6 py-16 md:py-32 relative z-10">
           <div className="text-center space-y-8 md:space-y-10">
-            <h1 className="text-6xl sm:text-7xl md:text-8xl lg:text-9xl font-black leading-[0.95] tracking-tight text-foreground">
+            <h1 className="text-[clamp(2.75rem,10vw,9rem)] font-black leading-[0.95] tracking-tight text-foreground">
               <span className="text-primary">Plezier</span>
               <br />
               <span className="text-brand-gold">Zelfexpressie</span>
@@ -162,7 +162,7 @@ export function HeroVideo({
 
         {/* Mobile: stacked */}
         <div className="flex flex-col gap-5 md:hidden">
-          <h1 className="text-5xl font-black leading-[1.02] tracking-tight text-foreground">
+          <h1 className="text-[clamp(2.5rem,10vw,3.5rem)] font-black leading-[1.02] tracking-tight text-foreground">
             <span className="text-primary">Plezier</span>
             <br />
             <span className="text-brand-gold">Zelfexpressie</span>

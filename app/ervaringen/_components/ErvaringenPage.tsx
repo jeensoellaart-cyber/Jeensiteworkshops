@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Preloaded, usePreloadedQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { Calendar, Briefcase, GraduationCap } from "lucide-react";
@@ -74,10 +75,10 @@ export function ErvaringenPage({
         {filtered && filtered.length > 0 ? (
           <div className="space-y-4 md:space-y-8">
             {filtered.map((ervaring) => (
-              <div
+              <Link
                 key={ervaring._id}
-                id={`ervaring-${ervaring._id}`}
-                className="group rounded-2xl border border-border bg-card/80 backdrop-blur-sm overflow-hidden transition-all duration-300 hover:shadow-xl scroll-mt-24"
+                href={`/ervaringen/${ervaring._id}`}
+                className="block group rounded-2xl border border-border bg-card/80 backdrop-blur-sm overflow-hidden transition-all duration-300 hover:shadow-xl hover:-translate-y-0.5"
               >
                 <div className="flex flex-row">
                   {ervaring.imageUrl && (
@@ -121,13 +122,13 @@ export function ErvaringenPage({
                       )}
                     </div>
                     {ervaring.description && (
-                      <p className="text-muted-foreground text-xs sm:text-sm leading-relaxed mt-2 line-clamp-3 sm:line-clamp-none">
+                      <p className="text-muted-foreground text-xs sm:text-sm leading-relaxed mt-2 line-clamp-3">
                         {ervaring.description}
                       </p>
                     )}
                   </div>
                 </div>
-              </div>
+              </Link>
             ))}
           </div>
         ) : (

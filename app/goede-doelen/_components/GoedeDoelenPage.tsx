@@ -24,10 +24,6 @@ export function GoedeDoelenPage({
           <h1 className="text-3xl md:text-5xl lg:text-6xl font-black text-foreground mb-4">
             Goede doelen
           </h1>
-          <p className="text-muted-foreground text-lg max-w-2xl mx-auto leading-relaxed">
-            Een deel van mijn inkomsten gaat naar goede doelen die mij na aan het hart liggen.
-            Ik geloof dat creativiteit niet alleen levens verrijkt, maar ook de wereld een stukje beter kan maken.
-          </p>
         </div>
 
         {charities && charities.length > 0 ? (

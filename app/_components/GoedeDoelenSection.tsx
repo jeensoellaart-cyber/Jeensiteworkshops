@@ -26,9 +26,6 @@ export function GoedeDoelenSection({
           <h2 className="text-2xl md:text-4xl font-extrabold text-foreground mb-3">
             Goede doelen
           </h2>
-          <p className="text-muted-foreground max-w-lg mx-auto leading-relaxed">
-            Een deel van mijn inkomsten gaat naar goede doelen die mij na aan het hart liggen.
-          </p>
         </div>
 
         <div className={`grid gap-6 ${charities.length === 1 ? "max-w-md mx-auto" : "sm:grid-cols-2"}`}>

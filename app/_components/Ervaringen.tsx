@@ -19,7 +19,6 @@ export function Ervaringen({
 
   const visibleProjecten = projecten.slice(0, 3);
   const visibleOpleidingen = opleidingen.slice(0, 2);
-  const hasMore = ervaringen.length > 5;
 
   return (
     <section className="py-12 md:py-20 px-4 md:px-6 bg-gradient-to-b from-background to-brand-warm/30 relative overflow-hidden">
@@ -61,17 +60,15 @@ export function Ervaringen({
           </div>
         )}
 
-        {hasMore && (
-          <div className="mt-10 text-center">
-            <Link
-              href="/ervaringen"
-              className="inline-flex items-center gap-2 px-8 py-3.5 rounded-full bg-primary text-primary-foreground font-bold text-sm hover:bg-primary/90 transition-colors shadow-lg shadow-primary/25"
-            >
-              Alle ervaringen
-              <ArrowRight className="h-4 w-4" />
-            </Link>
-          </div>
-        )}
+        <div className="mt-10 text-center">
+          <Link
+            href="/ervaringen"
+            className="inline-flex items-center gap-2 px-8 py-3.5 rounded-full bg-primary text-primary-foreground font-bold text-sm hover:bg-primary/90 transition-colors shadow-lg shadow-primary/25"
+          >
+            Alle ervaringen
+            <ArrowRight className="h-4 w-4" />
+          </Link>
+        </div>
       </div>
     </section>
   );
@@ -80,7 +77,7 @@ export function Ervaringen({
 function ErvaringCard({ ervaring }: { ervaring: any }) {
   return (
     <Link
-      href={`/ervaringen#ervaring-${ervaring._id}`}
+      href={`/ervaringen/${ervaring._id}`}
       className="block group rounded-2xl border border-border bg-card/80 backdrop-blur-sm overflow-hidden transition-all duration-300 hover:shadow-xl hover:-translate-y-0.5"
     >
       <div className="flex flex-row">
