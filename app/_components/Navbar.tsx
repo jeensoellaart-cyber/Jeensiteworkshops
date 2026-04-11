@@ -115,7 +115,7 @@ export function Navbar() {
                       <button
                         onClick={() => {
                           setUserMenuOpen(false);
-                          router.push("/dashboard?section=account");
+                          router.push("/profiel");
                         }}
                         className="w-full flex items-center gap-2.5 px-3 py-2 text-sm rounded-lg hover:bg-muted transition-colors cursor-pointer"
                       >

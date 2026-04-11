@@ -76,7 +76,8 @@ export function ErvaringenPage({
             {filtered.map((ervaring) => (
               <div
                 key={ervaring._id}
-                className="group rounded-2xl border border-border bg-card/80 backdrop-blur-sm overflow-hidden transition-all duration-300 hover:shadow-xl"
+                id={`ervaring-${ervaring._id}`}
+                className="group rounded-2xl border border-border bg-card/80 backdrop-blur-sm overflow-hidden transition-all duration-300 hover:shadow-xl scroll-mt-24"
               >
                 <div className="flex flex-row">
                   {ervaring.imageUrl && (

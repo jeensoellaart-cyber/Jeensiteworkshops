@@ -79,7 +79,10 @@ export function Ervaringen({
 
 function ErvaringCard({ ervaring }: { ervaring: any }) {
   return (
-    <div className="group rounded-2xl border border-border bg-card/80 backdrop-blur-sm overflow-hidden transition-all duration-300 hover:shadow-xl hover:-translate-y-0.5">
+    <Link
+      href={`/ervaringen#ervaring-${ervaring._id}`}
+      className="block group rounded-2xl border border-border bg-card/80 backdrop-blur-sm overflow-hidden transition-all duration-300 hover:shadow-xl hover:-translate-y-0.5"
+    >
       <div className="flex flex-row">
         {ervaring.imageUrl && (
           <div className="w-24 sm:w-36 md:w-48 shrink-0">
@@ -117,6 +120,6 @@ function ErvaringCard({ ervaring }: { ervaring: any }) {
           )}
         </div>
       </div>
-    </div>
+    </Link>
   );
 }

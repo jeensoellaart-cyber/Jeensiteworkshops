@@ -3,4 +3,5 @@ set -euo pipefail
 
 cd "$(cd "$(dirname "$0")" && pwd)"
 
-exec npx vercel --prod
+exec npx vercel@latest --prod "$@"
+npx vercel --prod

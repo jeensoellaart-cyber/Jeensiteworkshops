@@ -18,6 +18,7 @@ interface ImageCropperProps {
   imageSrc: string | null;
   onClose: () => void;
   onCropComplete: (croppedBlob: Blob) => void;
+  aspect?: number;
 }
 
 function createCroppedImage(
@@ -68,6 +69,7 @@ export function ImageCropper({
   imageSrc,
   onClose,
   onCropComplete,
+  aspect = 16 / 9,
 }: ImageCropperProps) {
   const [crop, setCrop] = useState({ x: 0, y: 0 });
   const [zoom, setZoom] = useState(1);
@@ -125,7 +127,7 @@ export function ImageCropper({
               crop={crop}
               zoom={zoom}
               rotation={rotation}
-              aspect={16 / 9}
+              aspect={aspect}
               onCropChange={setCrop}
               onZoomChange={setZoom}
               onCropComplete={onCropChange}
