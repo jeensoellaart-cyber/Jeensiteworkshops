@@ -35,11 +35,11 @@ export function MijnPilaren({
   if (!pillars || pillars.length === 0) return null;
 
   return (
-    <section className="py-24 px-6 bg-gradient-to-b from-brand-warm/40 to-background relative overflow-hidden">
+    <section className="py-10 md:py-20 px-4 md:px-6 bg-gradient-to-b from-brand-warm/40 to-background relative overflow-hidden">
       <div className="absolute bottom-0 left-0 w-[500px] h-[500px] rounded-full bg-primary/4 blur-[100px] pointer-events-none" />
 
       <div className="max-w-5xl mx-auto relative z-10">
-        <h2 className="text-3xl md:text-4xl font-extrabold text-foreground text-center mb-14">
+        <h2 className="text-2xl md:text-4xl font-extrabold text-foreground text-center mb-8 md:mb-14">
           Mijn pilaren
         </h2>
 

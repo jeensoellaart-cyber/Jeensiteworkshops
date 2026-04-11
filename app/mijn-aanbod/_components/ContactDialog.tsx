@@ -29,7 +29,7 @@ function WhatsAppIcon({ className }: { className?: string }) {
 interface Service {
   _id: string;
   title: string;
-  category?: string;
+  categories?: string[];
 }
 
 export function ContactDialog({
@@ -187,22 +187,22 @@ export function ContactDialog({
         <div className="space-y-4">
           {/* Service dropdown */}
           <div className="space-y-2">
-            <Label>Betreft aanbod (optioneel)</Label>
+            <Label>Betreft aanbod</Label>
             <div className="relative">
               <select
                 value={selectedService}
                 onChange={(e) => setSelectedService(e.target.value)}
-                className="w-full h-10 px-3 pr-10 rounded-md border border-input bg-background text-sm text-foreground appearance-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-ring"
+                className="w-full h-12 px-3 pr-10 rounded-lg border border-input bg-background text-base text-foreground appearance-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-ring"
               >
                 <option value="">Geen specifiek aanbod</option>
                 {services.map((service) => (
                   <option key={service._id} value={service.title}>
                     {service.title}
-                    {service.category ? ` (${service.category})` : ""}
+                    {service.categories && service.categories.length > 0 ? ` (${service.categories.join(", ")})` : ""}
                   </option>
                 ))}
               </select>
-              <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+              <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground pointer-events-none" />
             </div>
           </div>
 
@@ -240,30 +240,13 @@ export function ContactDialog({
           </div>
         </div>
 
-        <DialogFooter className="flex-col sm:flex-row gap-2">
-          {(whatsappNumber || phone) && (
-            <Button
-              type="button"
-              onClick={handleWhatsApp}
-              className="gap-2 bg-[#25D366] text-white hover:bg-[#20BD5A] sm:mr-auto"
-            >
-              <WhatsAppIcon className="h-4 w-4" />
-              WhatsApp
-            </Button>
-          )}
-          <Button
-            variant="outline"
-            onClick={() => {
-              resetForm();
-              onOpenChange(false);
-            }}
-          >
-            Annuleren
-          </Button>
+        <DialogFooter className="flex-col gap-2 sm:flex-col">
+          {/* Send message button (top) */}
           <Button
             onClick={handleSubmit}
             disabled={isSubmitting}
-            className="gap-2"
+            className="gap-2 w-full"
+            size="lg"
           >
             {isSubmitting ? (
               <>
@@ -276,6 +259,31 @@ export function ContactDialog({
                 Verstuur bericht
               </>
             )}
+          </Button>
+
+          {/* WhatsApp button (middle) */}
+          {(whatsappNumber || phone) && (
+            <Button
+              type="button"
+              onClick={handleWhatsApp}
+              className="gap-2 bg-[#25D366] text-white hover:bg-[#20BD5A] w-full"
+              size="lg"
+            >
+              <WhatsAppIcon className="h-4 w-4" />
+              WhatsApp
+            </Button>
+          )}
+
+          {/* Cancel button (bottom) */}
+          <Button
+            variant="outline"
+            onClick={() => {
+              resetForm();
+              onOpenChange(false);
+            }}
+            className="w-full"
+          >
+            Annuleren
           </Button>
         </DialogFooter>
       </DialogContent>

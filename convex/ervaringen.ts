@@ -2,7 +2,6 @@ import { v } from "convex/values";
 import { query, mutation } from "./_generated/server";
 import { getAuthUserId } from "@convex-dev/auth/server";
 
-// Helper: assert caller is admin
 async function assertAdmin(ctx: any) {
   const userId = await getAuthUserId(ctx);
   if (!userId) throw new Error("Niet ingelogd");
@@ -14,7 +13,6 @@ async function assertAdmin(ctx: any) {
     throw new Error("Geen admin rechten");
 }
 
-// List all ervaringen ordered, resolving image URLs
 export const list = query({
   args: {},
   handler: async (ctx) => {
@@ -35,7 +33,6 @@ export const list = query({
   },
 });
 
-// Add a new ervaring
 export const add = mutation({
   args: {
     title: v.string(),
@@ -43,6 +40,7 @@ export const add = mutation({
     description: v.optional(v.string()),
     date: v.optional(v.string()),
     imageStorageId: v.optional(v.id("_storage")),
+    type: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     await assertAdmin(ctx);
@@ -59,7 +57,6 @@ export const add = mutation({
   },
 });
 
-// Update an ervaring
 export const update = mutation({
   args: {
     id: v.id("ervaringen"),
@@ -68,6 +65,7 @@ export const update = mutation({
     description: v.optional(v.string()),
     date: v.optional(v.string()),
     imageStorageId: v.optional(v.id("_storage")),
+    type: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     await assertAdmin(ctx);
@@ -80,12 +78,12 @@ export const update = mutation({
       description: args.description,
       date: args.date,
       imageStorageId: args.imageStorageId,
+      type: args.type,
       order: existing.order,
     });
   },
 });
 
-// Remove an ervaring
 export const remove = mutation({
   args: { id: v.id("ervaringen") },
   handler: async (ctx, args) => {
@@ -98,7 +96,6 @@ export const remove = mutation({
   },
 });
 
-// Generate upload URL for ervaring images
 export const generateUploadUrl = mutation({
   args: {},
   handler: async (ctx) => {
@@ -107,7 +104,6 @@ export const generateUploadUrl = mutation({
   },
 });
 
-// Remove image from an ervaring
 export const removeImage = mutation({
   args: { id: v.id("ervaringen") },
   handler: async (ctx, args) => {
@@ -121,7 +117,6 @@ export const removeImage = mutation({
   },
 });
 
-// Reorder ervaringen
 export const reorder = mutation({
   args: { ids: v.array(v.id("ervaringen")) },
   handler: async (ctx, args) => {

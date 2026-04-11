@@ -78,10 +78,10 @@ export function SocialLinks({
   if (!links || links.length === 0) return null;
 
   return (
-    <section className="py-16 px-6 bg-card">
+    <section className="py-8 md:py-14 px-4 md:px-6 bg-card">
       <div className="max-w-xl mx-auto text-center">
         <p className="text-xs font-bold text-brand-gold uppercase tracking-[0.35em] mb-8">
-          Volg mij
+          Contact
         </p>
         <div className="flex items-center justify-center gap-3">
           {links.map((link) => {

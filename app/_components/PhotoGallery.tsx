@@ -14,13 +14,35 @@ export function PhotoGallery({
 
   if (!images || images.length === 0) return null;
 
-  const visible = images.slice(0, 6);
+  // 4 on mobile, 6 on desktop
+  const mobileVisible = images.slice(0, 4);
+  const desktopVisible = images.slice(0, 6);
 
   return (
-    <section className="pt-6 pb-20 px-6 bg-gradient-to-b from-background to-brand-warm/40">
-      <div className="max-w-7xl mx-auto">
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-4">
-          {visible.map((image) => (
+    <section className="pt-4 pb-8 md:pb-16 px-4 md:px-6 bg-gradient-to-b from-background to-brand-warm/40">
+      <div className="max-w-6xl mx-auto">
+        {/* Mobile: 2x2 grid, max 4 images */}
+        <div className="grid grid-cols-2 gap-3 md:hidden">
+          {mobileVisible.map((image) => (
+            <div
+              key={image._id}
+              className="relative aspect-[3/4] rounded-2xl overflow-hidden bg-muted shadow-lg ring-1 ring-border"
+            >
+              {image.url && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={image.url}
+                  alt={image.alt || "Foto"}
+                  className="w-full h-full object-cover"
+                />
+              )}
+            </div>
+          ))}
+        </div>
+
+        {/* Desktop: all 6 in one row */}
+        <div className="hidden md:grid md:grid-cols-6 gap-3">
+          {desktopVisible.map((image) => (
             <div
               key={image._id}
               className="relative aspect-[3/4] rounded-2xl overflow-hidden bg-muted shadow-lg ring-1 ring-border"

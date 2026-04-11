@@ -14,7 +14,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { toast } from "sonner";
-import { Film, Upload, Link, Save } from "lucide-react";
+import { Film, Upload, Link, Save, Trash2 } from "lucide-react";
 
 function getYouTubeId(url: string): string | null {
   const match = url.match(
@@ -35,20 +35,25 @@ export function VideoManager({
 }) {
   const settings = usePreloadedQuery(preloadedSettings);
   const upsertSettings = useMutation(api.siteSettings.upsert);
+  const removeVideo = useMutation(api.siteSettings.removeVideo);
   const generateUploadUrl = useMutation(api.siteSettings.generateUploadUrl);
 
   const [videoUrl, setVideoUrl] = useState(settings?.heroVideoUrl ?? "");
   const [isSaving, setIsSaving] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
+  const [isRemoving, setIsRemoving] = useState(false);
 
   const handleSaveUrl = async () => {
     setIsSaving(true);
     try {
-      await upsertSettings({
-        heroVideoUrl: videoUrl.trim() || undefined,
-        heroVideoStorageId: undefined,
-      });
-      toast.success("Video URL opgeslagen!");
+      const trimmed = videoUrl.trim();
+      if (!trimmed) {
+        await removeVideo();
+        toast.success("Video verwijderd!");
+      } else {
+        await upsertSettings({ heroVideoUrl: trimmed });
+        toast.success("Video URL opgeslagen!");
+      }
     } catch {
       toast.error("Fout bij opslaan");
     } finally {
@@ -83,11 +88,25 @@ export function VideoManager({
     }
   };
 
-  // Determine what to preview
+  const handleRemoveVideo = async () => {
+    if (!confirm("Weet je zeker dat je de video wilt verwijderen? De hero-sectie wordt dan weergegeven zonder video.")) return;
+    setIsRemoving(true);
+    try {
+      await removeVideo();
+      setVideoUrl("");
+      toast.success("Video verwijderd! De hero-sectie wordt nu zonder video weergegeven.");
+    } catch {
+      toast.error("Fout bij verwijderen");
+    } finally {
+      setIsRemoving(false);
+    }
+  };
+
   const currentUrl = settings?.heroVideoUrl ?? null;
   const currentFileUrl = settings?.heroVideoFileUrl ?? null;
   const ytId = currentUrl ? getYouTubeId(currentUrl) : null;
   const vimeoId = currentUrl ? getVimeoId(currentUrl) : null;
+  const hasVideo = !!(currentUrl || currentFileUrl);
 
   return (
     <Card>
@@ -99,45 +118,69 @@ export function VideoManager({
           <div>
             <CardTitle>Hero Video</CardTitle>
             <CardDescription>
-              Beheer de video op de homepagina. Gebruik een YouTube/Vimeo link of
-              upload een bestand.
+              Beheer de video op de homepagina. Gebruik een YouTube/Vimeo link,
+              upload een bestand, of laat de sectie zonder video.
             </CardDescription>
           </div>
         </div>
       </CardHeader>
       <CardContent className="space-y-6">
+        {/* Current status */}
+        {!hasVideo && (
+          <div className="rounded-xl border border-border bg-muted/30 p-5 text-center">
+            <Film className="h-10 w-10 mx-auto mb-2 text-muted-foreground/40" />
+            <p className="text-sm font-medium text-foreground">Geen video ingesteld</p>
+            <p className="text-xs text-muted-foreground mt-1">
+              De hero-sectie wordt weergegeven in een mooi full-width ontwerp zonder video.
+              Voeg hieronder een video toe als je er een wilt tonen.
+            </p>
+          </div>
+        )}
+
         {/* Current video preview */}
-        {(currentUrl || currentFileUrl) && (
-          <div className="rounded-xl border border-border overflow-hidden aspect-video bg-muted">
-            {ytId ? (
-              <iframe
-                src={`https://www.youtube.com/embed/${ytId}`}
-                className="w-full h-full"
-                allow="encrypted-media; fullscreen"
-                allowFullScreen
-                title="Video preview"
-              />
-            ) : vimeoId ? (
-              <iframe
-                src={`https://player.vimeo.com/video/${vimeoId}`}
-                className="w-full h-full"
-                allow="fullscreen"
-                allowFullScreen
-                title="Video preview"
-              />
-            ) : currentFileUrl ? (
-              <video
-                src={currentFileUrl}
-                className="w-full h-full object-cover"
-                controls
-              />
-            ) : currentUrl ? (
-              <video
-                src={currentUrl}
-                className="w-full h-full object-cover"
-                controls
-              />
-            ) : null}
+        {hasVideo && (
+          <div className="space-y-3">
+            <div className="rounded-xl border border-border overflow-hidden aspect-video bg-muted">
+              {ytId ? (
+                <iframe
+                  src={`https://www.youtube.com/embed/${ytId}`}
+                  className="w-full h-full"
+                  allow="encrypted-media; fullscreen"
+                  allowFullScreen
+                  title="Video preview"
+                />
+              ) : vimeoId ? (
+                <iframe
+                  src={`https://player.vimeo.com/video/${vimeoId}`}
+                  className="w-full h-full"
+                  allow="fullscreen"
+                  allowFullScreen
+                  title="Video preview"
+                />
+              ) : currentFileUrl ? (
+                <video
+                  src={currentFileUrl}
+                  className="w-full h-full object-cover"
+                  controls
+                />
+              ) : currentUrl ? (
+                <video
+                  src={currentUrl}
+                  className="w-full h-full object-cover"
+                  controls
+                />
+              ) : null}
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleRemoveVideo}
+              disabled={isRemoving}
+              className="gap-2 text-destructive hover:text-destructive"
+            >
+              <Trash2 className="h-4 w-4" />
+              {isRemoving ? "Verwijderen..." : "Video verwijderen"}
+            </Button>
           </div>
         )}
 

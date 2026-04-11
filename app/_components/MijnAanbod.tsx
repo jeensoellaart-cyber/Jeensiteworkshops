@@ -6,7 +6,6 @@ import { api } from "@/convex/_generated/api";
 import { ArrowRight } from "lucide-react";
 import { FilmCameraIcon, WritingPenIcon } from "./icons";
 
-// Map category names to icons and colors
 function getCategoryTheme(category: string) {
   const lower = category.toLowerCase();
   if (lower.includes("film")) {
@@ -27,7 +26,6 @@ function getCategoryTheme(category: string) {
       shadow: "hover:shadow-brand-gold/10",
     };
   }
-  // Default
   return {
     icon: null,
     bg: "bg-primary/8 hover:bg-primary/12",
@@ -53,24 +51,25 @@ export function MijnAanbod({
   )
     return null;
 
-  // Count services per category
+  // Count services per category (a service can appear in multiple categories)
   const countMap = new Map<string, number>();
   for (const s of services) {
-    if (s.category) {
-      countMap.set(s.category, (countMap.get(s.category) || 0) + 1);
+    if (s.categories) {
+      for (const cat of s.categories) {
+        countMap.set(cat, (countMap.get(cat) || 0) + 1);
+      }
     }
   }
 
   return (
-    <section className="py-24 px-6 bg-gradient-to-b from-background to-brand-warm/30 relative overflow-hidden">
+    <section className="py-10 md:py-20 px-4 md:px-6 bg-gradient-to-b from-background to-brand-warm/30 relative overflow-hidden">
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] rounded-full bg-gradient-to-br from-primary/4 to-brand-gold/4 blur-[80px] pointer-events-none" />
 
       <div className="max-w-5xl mx-auto relative z-10">
-        <h2 className="text-3xl md:text-4xl font-extrabold text-foreground text-center mb-14">
+        <h2 className="text-2xl md:text-4xl font-extrabold text-foreground text-center mb-8 md:mb-14">
           Mijn aanbod
         </h2>
 
-        {/* Category cards — from serviceCategories table */}
         {categories.length > 0 ? (
           <div
             className={`grid gap-6 ${categories.length === 1 ? "max-w-md mx-auto" : "sm:grid-cols-2"}`}

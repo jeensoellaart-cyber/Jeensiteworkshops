@@ -33,9 +33,16 @@ import {
   ImageIcon,
   X,
   Calendar,
+  GraduationCap,
+  ChevronDown,
 } from "lucide-react";
 import { Id } from "@/convex/_generated/dataModel";
 import { DragDropContext, Droppable, Draggable } from "@hello-pangea/dnd";
+
+const ERVARING_TYPES = [
+  { value: "project", label: "Voltooid project" },
+  { value: "opleiding", label: "Opleiding" },
+];
 
 export function ErvaringenManager({
   preloadedErvaringen,
@@ -52,14 +59,14 @@ export function ErvaringenManager({
 
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingId, setEditingId] = useState<Id<"ervaringen"> | null>(null);
+  const [activeTab, setActiveTab] = useState<"project" | "opleiding">("project");
 
   const [title, setTitle] = useState("");
   const [organization, setOrganization] = useState("");
   const [description, setDescription] = useState("");
   const [date, setDate] = useState("");
-  const [imageStorageId, setImageStorageId] = useState<Id<"_storage"> | null>(
-    null
-  );
+  const [type, setType] = useState<string>("project");
+  const [imageStorageId, setImageStorageId] = useState<Id<"_storage"> | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -69,6 +76,7 @@ export function ErvaringenManager({
     setOrganization("");
     setDescription("");
     setDate("");
+    setType(activeTab);
     setImageStorageId(null);
     setEditingId(null);
     setDialogOpen(false);
@@ -76,6 +84,7 @@ export function ErvaringenManager({
 
   const openAdd = () => {
     resetForm();
+    setType(activeTab);
     setDialogOpen(true);
   };
 
@@ -85,6 +94,7 @@ export function ErvaringenManager({
     setOrganization(ervaring.organization);
     setDescription(ervaring.description || "");
     setDate(ervaring.date || "");
+    setType(ervaring.type || "project");
     setImageStorageId(ervaring.imageStorageId ?? null);
     setDialogOpen(true);
   };
@@ -139,6 +149,7 @@ export function ErvaringenManager({
           description: description.trim() || undefined,
           date: date.trim() || undefined,
           imageStorageId: imageStorageId ?? undefined,
+          type: type || undefined,
         });
         toast.success("Ervaring bijgewerkt");
       } else {
@@ -148,6 +159,7 @@ export function ErvaringenManager({
           description: description.trim() || undefined,
           date: date.trim() || undefined,
           imageStorageId: imageStorageId ?? undefined,
+          type: type || undefined,
         });
         toast.success("Ervaring toegevoegd");
       }
@@ -160,10 +172,10 @@ export function ErvaringenManager({
   };
 
   const handleDelete = async (id: Id<"ervaringen">) => {
-    if (!confirm("Weet je zeker dat je deze ervaring wilt verwijderen?")) return;
+    if (!confirm("Weet je zeker dat je dit wilt verwijderen?")) return;
     try {
       await removeErvaring({ id });
-      toast.success("Ervaring verwijderd");
+      toast.success("Verwijderd");
     } catch {
       toast.error("Fout bij verwijderen");
     }
@@ -171,21 +183,31 @@ export function ErvaringenManager({
 
   const onDragEnd = async (result: any) => {
     if (!result.destination) return;
-    const reordered = Array.from(ervaringen);
+    const filtered = filteredErvaringen;
+    const reordered = Array.from(filtered);
     const [moved] = reordered.splice(result.source.index, 1);
     reordered.splice(result.destination.index, 0, moved);
-    const newIds = reordered.map((e) => e._id);
+    const allIds = ervaringen.map((e) => e._id);
+    const filteredIds = new Set(filtered.map((e) => e._id));
+    const otherItems = ervaringen.filter((e) => !filteredIds.has(e._id));
+    const newOrder = [...reordered, ...otherItems].map((e) => e._id);
     try {
-      await reorderErvaringen({ ids: newIds });
+      await reorderErvaringen({ ids: newOrder });
     } catch {
       toast.error("Fout bij herordenen");
     }
   };
 
-  // Find image URL for the current editing ervaring
   const currentImageUrl = editingId
     ? ervaringen.find((e) => e._id === editingId)?.imageUrl
     : null;
+
+  const filteredErvaringen = ervaringen.filter(
+    (e) => (e.type || "project") === activeTab
+  );
+
+  const projectCount = ervaringen.filter((e) => (e.type || "project") === "project").length;
+  const opleidingCount = ervaringen.filter((e) => e.type === "opleiding").length;
 
   return (
     <>
@@ -199,7 +221,7 @@ export function ErvaringenManager({
               <div>
                 <CardTitle>Ervaringen</CardTitle>
                 <CardDescription>
-                  Beheer je werkervaring en projecten (CV-stijl).
+                  Beheer je voltooide projecten en opleidingen.
                 </CardDescription>
               </div>
             </div>
@@ -210,7 +232,33 @@ export function ErvaringenManager({
           </div>
         </CardHeader>
         <CardContent>
-          {ervaringen && ervaringen.length > 0 ? (
+          {/* Tabs */}
+          <div className="flex gap-2 mb-6">
+            <button
+              onClick={() => setActiveTab("project")}
+              className={`px-4 py-2 rounded-full text-sm font-medium transition-all cursor-pointer ${
+                activeTab === "project"
+                  ? "bg-primary text-primary-foreground"
+                  : "bg-muted text-muted-foreground hover:bg-muted/80"
+              }`}
+            >
+              <Briefcase className="h-3.5 w-3.5 inline mr-1.5" />
+              Voltooide projecten ({projectCount})
+            </button>
+            <button
+              onClick={() => setActiveTab("opleiding")}
+              className={`px-4 py-2 rounded-full text-sm font-medium transition-all cursor-pointer ${
+                activeTab === "opleiding"
+                  ? "bg-brand-gold text-white"
+                  : "bg-muted text-muted-foreground hover:bg-muted/80"
+              }`}
+            >
+              <GraduationCap className="h-3.5 w-3.5 inline mr-1.5" />
+              Opleidingen ({opleidingCount})
+            </button>
+          </div>
+
+          {filteredErvaringen.length > 0 ? (
             <DragDropContext onDragEnd={onDragEnd}>
               <Droppable droppableId="ervaringen-list">
                 {(provided) => (
@@ -219,7 +267,7 @@ export function ErvaringenManager({
                     ref={provided.innerRef}
                     className="space-y-3"
                   >
-                    {ervaringen.map((ervaring, index) => (
+                    {filteredErvaringen.map((ervaring, index) => (
                       <Draggable
                         key={ervaring._id}
                         draggableId={ervaring._id}
@@ -242,7 +290,6 @@ export function ErvaringenManager({
                               <GripVertical className="h-5 w-5" />
                             </div>
 
-                            {/* Thumbnail */}
                             {ervaring.imageUrl && (
                               <div className="w-14 h-14 rounded-lg overflow-hidden bg-muted shrink-0">
                                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -306,14 +353,21 @@ export function ErvaringenManager({
             </DragDropContext>
           ) : (
             <div className="text-center py-12 text-muted-foreground">
-              <Briefcase className="h-12 w-12 mx-auto mb-3 opacity-30" />
-              <p className="text-sm">Nog geen ervaringen toegevoegd</p>
+              {activeTab === "project" ? (
+                <Briefcase className="h-12 w-12 mx-auto mb-3 opacity-30" />
+              ) : (
+                <GraduationCap className="h-12 w-12 mx-auto mb-3 opacity-30" />
+              )}
+              <p className="text-sm">
+                {activeTab === "project"
+                  ? "Nog geen voltooide projecten toegevoegd"
+                  : "Nog geen opleidingen toegevoegd"}
+              </p>
             </div>
           )}
         </CardContent>
       </Card>
 
-      {/* Add/Edit Dialog */}
       <Dialog
         open={dialogOpen}
         onOpenChange={(open) => !open && resetForm()}
@@ -321,27 +375,48 @@ export function ErvaringenManager({
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>
-              {editingId ? "Ervaring bewerken" : "Nieuwe ervaring"}
+              {editingId ? "Bewerken" : "Nieuwe toevoeging"}
             </DialogTitle>
             <DialogDescription>
               {editingId
-                ? "Pas deze werkervaring aan."
-                : "Voeg een nieuwe werkervaring of project toe."}
+                ? "Pas deze ervaring aan."
+                : type === "opleiding"
+                  ? "Voeg een opleiding of certificering toe."
+                  : "Voeg een voltooid project toe."}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 max-h-[65vh] overflow-y-auto pr-1">
+            {/* Type selector */}
             <div className="space-y-2">
-              <Label>Projectnaam / Titel *</Label>
+              <Label>Type</Label>
+              <div className="relative">
+                <select
+                  value={type}
+                  onChange={(e) => setType(e.target.value)}
+                  className="w-full h-10 px-3 pr-10 rounded-md border border-input bg-background text-sm text-foreground appearance-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-ring"
+                >
+                  {ERVARING_TYPES.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label>{type === "opleiding" ? "Opleiding / Certificering *" : "Projectnaam / Titel *"}</Label>
               <Input
-                placeholder="bijv. Filmworkshop groep 7"
+                placeholder={type === "opleiding" ? "bijv. HBO Communicatie" : "bijv. Filmworkshop groep 7"}
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
               />
             </div>
             <div className="space-y-2">
-              <Label>School / Organisatie *</Label>
+              <Label>{type === "opleiding" ? "Instelling *" : "School / Organisatie *"}</Label>
               <Input
-                placeholder="bijv. Basisschool De Vlinder"
+                placeholder={type === "opleiding" ? "bijv. Hogeschool Utrecht" : "bijv. Basisschool De Vlinder"}
                 value={organization}
                 onChange={(e) => setOrganization(e.target.value)}
               />
@@ -357,7 +432,7 @@ export function ErvaringenManager({
             <div className="space-y-2">
               <Label>Beschrijving (optioneel)</Label>
               <Textarea
-                placeholder="Beschrijf wat je hebt gedaan..."
+                placeholder={type === "opleiding" ? "Beschrijf je opleiding..." : "Beschrijf wat je hebt gedaan..."}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 rows={4}

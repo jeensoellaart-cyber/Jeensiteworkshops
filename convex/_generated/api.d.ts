@@ -9,6 +9,7 @@
  */
 
 import type * as auth from "../auth.js";
+import type * as charities from "../charities.js";
 import type * as contactMessages from "../contactMessages.js";
 import type * as ervaringen from "../ervaringen.js";
 import type * as galleryImages from "../galleryImages.js";
@@ -32,6 +33,7 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   auth: typeof auth;
+  charities: typeof charities;
   contactMessages: typeof contactMessages;
   ervaringen: typeof ervaringen;
   galleryImages: typeof galleryImages;

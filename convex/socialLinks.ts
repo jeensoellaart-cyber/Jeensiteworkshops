@@ -58,3 +58,13 @@ export const remove = mutation({
     await ctx.db.delete(args.id);
   },
 });
+
+// Reorder social links
+export const reorder = mutation({
+  args: { ids: v.array(v.id("socialLinks")) },
+  handler: async (ctx, args) => {
+    for (let i = 0; i < args.ids.length; i++) {
+      await ctx.db.patch(args.ids[i], { order: i });
+    }
+  },
+});

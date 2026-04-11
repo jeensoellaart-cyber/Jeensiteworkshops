@@ -24,6 +24,10 @@ export default defineSchema({
     contactEmailDisplay: v.optional(v.string()), // public display email
     kvkNumber: v.optional(v.string()), // KvK (Chamber of Commerce) number
     businessAddress: v.optional(v.string()), // office/business address
+    // Hero section editable text
+    heroSubtitle: v.optional(v.string()), // e.g. "Ervaren in het begeleiden van naschoolse activiteiten"
+    heroText: v.optional(v.string()), // main paragraph text
+    heroHighlight: v.optional(v.string()), // highlighted text at end of paragraph
     // Terms & Privacy content
     termsContent: v.optional(v.string()),
     privacyContent: v.optional(v.string()),
@@ -62,7 +66,8 @@ export default defineSchema({
   services: defineTable({
     title: v.string(),
     description: v.optional(v.string()),
-    category: v.optional(v.string()), // references serviceCategories.name
+    category: v.optional(v.string()), // legacy single category — kept for migration
+    categories: v.optional(v.array(v.string())), // multi-select categories
     duration: v.optional(v.string()),
     price: v.optional(v.number()),
     priceUnit: v.optional(v.string()),
@@ -71,21 +76,26 @@ export default defineSchema({
         v.object({
           title: v.string(),
           description: v.string(),
-          duration: v.optional(v.string()), // e.g. "90 min", "2 uur"
+          duration: v.optional(v.string()),
         })
       )
     ),
-    imageStorageIds: v.optional(v.array(v.id("_storage"))), // uploaded images
+    imageStorageIds: v.optional(v.array(v.id("_storage"))),
+    targetAudience: v.optional(v.string()),
+    location: v.optional(v.string()),
+    learningGoals: v.optional(v.array(v.string())),
+    customizable: v.optional(v.boolean()),
     order: v.number(),
   })
-    .index("by_order", ["order"])
-    .index("by_category", ["category"]),
+    .index("by_order", ["order"]),
 
-  // Reviews for services (public submission, admin approval)
+  // Reviews for services (auth required, admin approval)
   reviews: defineTable({
     serviceId: v.id("services"),
+    userId: v.optional(v.id("users")), // authenticated user who submitted
+    schoolName: v.optional(v.string()), // reviewer school name
     name: v.string(), // reviewer name
-    email: v.optional(v.string()), // reviewer email (optional, not displayed)
+    email: v.optional(v.string()), // reviewer email (legacy, not displayed)
     rating: v.number(), // 1-5 stars
     text: v.string(), // review text
     approved: v.boolean(), // must be approved by admin before shown
@@ -96,11 +106,23 @@ export default defineSchema({
 
   // Ervaringen / Work experiences (CV-style)
   ervaringen: defineTable({
-    title: v.string(), // project name or title
-    organization: v.string(), // school, company, organization name
-    description: v.optional(v.string()), // description of the work/project
-    date: v.optional(v.string()), // e.g. "Maart 2024", "Sep 2023 - Jan 2024"
-    imageStorageId: v.optional(v.id("_storage")), // optional photo
+    title: v.string(),
+    organization: v.string(),
+    description: v.optional(v.string()),
+    date: v.optional(v.string()),
+    imageStorageId: v.optional(v.id("_storage")),
+    type: v.optional(v.string()), // "project" | "opleiding"
+    order: v.number(),
+  })
+    .index("by_order", ["order"])
+    .index("by_type", ["type"]),
+
+  // Charities / Goede doelen
+  charities: defineTable({
+    name: v.string(),
+    description: v.optional(v.string()),
+    url: v.optional(v.string()),
+    imageStorageId: v.optional(v.id("_storage")),
     order: v.number(),
   }).index("by_order", ["order"]),
 

@@ -25,9 +25,11 @@ function WhatsAppIcon({ className }: { className?: string }) {
 export function WhatsAppButton({
   className,
   size = "default",
+  iconOnly = false,
 }: {
   className?: string;
   size?: "default" | "sm" | "lg";
+  iconOnly?: boolean;
 }) {
   const settings = useQuery(api.siteSettings.get);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -74,11 +76,11 @@ export function WhatsAppButton({
     <>
       <Button
         onClick={handleClick}
-        size={size}
-        className={`gap-2 bg-[#25D366] text-white hover:bg-[#20BD5A] shadow-lg shadow-[#25D366]/25 ${className || ""}`}
+        size={iconOnly ? "icon" : size}
+        className={`bg-[#25D366] text-white hover:bg-[#20BD5A] shadow-lg shadow-[#25D366]/25 ${iconOnly ? "" : "gap-2"} ${className || ""}`}
       >
-        <WhatsAppIcon className="h-5 w-5" />
-        WhatsApp
+        <WhatsAppIcon className={iconOnly ? "h-5 w-5" : "h-5 w-5"} />
+        {!iconOnly && "WhatsApp bericht"}
       </Button>
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>

@@ -59,16 +59,20 @@ export const pendingCount = query({
   },
 });
 
-// Submit a review (public — no auth required)
+// Submit a review (auth required)
 export const submit = mutation({
   args: {
     serviceId: v.id("services"),
+    schoolName: v.optional(v.string()),
     name: v.string(),
-    email: v.optional(v.string()),
     rating: v.number(),
     text: v.string(),
   },
   handler: async (ctx, args) => {
+    // Require authentication
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new Error("Je moet ingelogd zijn om een review te schrijven");
+
     // Validate rating 1-5
     if (args.rating < 1 || args.rating > 5) {
       throw new Error("Beoordeling moet tussen 1 en 5 zijn");
@@ -79,8 +83,9 @@ export const submit = mutation({
 
     return await ctx.db.insert("reviews", {
       serviceId: args.serviceId,
+      userId,
+      schoolName: args.schoolName?.trim() || undefined,
       name: args.name.trim(),
-      email: args.email?.trim() || undefined,
       rating: args.rating,
       text: args.text.trim(),
       approved: false, // always starts as pending

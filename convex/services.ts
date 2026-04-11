@@ -2,7 +2,6 @@ import { v } from "convex/values";
 import { query, mutation } from "./_generated/server";
 import { getAuthUserId } from "@convex-dev/auth/server";
 
-// Helper: assert caller is admin
 async function assertAdmin(ctx: any) {
   const userId = await getAuthUserId(ctx);
   if (!userId) throw new Error("Niet ingelogd");
@@ -20,7 +19,17 @@ const featureValidator = v.object({
   duration: v.optional(v.string()),
 });
 
-// List all services ordered, resolving image URLs
+// Merge legacy `category` (string) into `categories` (array) for reads
+function resolveCategories(service: any): string[] | undefined {
+  if (service.categories && service.categories.length > 0) {
+    return service.categories;
+  }
+  if (service.category) {
+    return [service.category];
+  }
+  return undefined;
+}
+
 export const list = query({
   args: {},
   handler: async (ctx) => {
@@ -29,7 +38,6 @@ export const list = query({
       .withIndex("by_order")
       .take(50);
 
-    // Resolve image URLs for each service
     return await Promise.all(
       services.map(async (service) => {
         let imageUrls: string[] = [];
@@ -39,13 +47,16 @@ export const list = query({
           );
           imageUrls = urls.filter((url): url is string => url !== null);
         }
-        return { ...service, imageUrls };
+        return {
+          ...service,
+          categories: resolveCategories(service),
+          imageUrls,
+        };
       })
     );
   },
 });
 
-// Get a single service by ID (for detail page)
 export const getById = query({
   args: { id: v.id("services") },
   handler: async (ctx, args) => {
@@ -59,11 +70,14 @@ export const getById = query({
       );
       imageUrls = urls.filter((url): url is string => url !== null);
     }
-    return { ...service, imageUrls };
+    return {
+      ...service,
+      categories: resolveCategories(service),
+      imageUrls,
+    };
   },
 });
 
-// List distinct categories
 export const categories = query({
   args: {},
   handler: async (ctx) => {
@@ -73,25 +87,31 @@ export const categories = query({
       .take(50);
     const cats = new Map<string, number>();
     for (const s of services) {
-      if (s.category) {
-        cats.set(s.category, (cats.get(s.category) || 0) + 1);
+      const resolved = resolveCategories(s);
+      if (resolved) {
+        for (const cat of resolved) {
+          cats.set(cat, (cats.get(cat) || 0) + 1);
+        }
       }
     }
     return Array.from(cats.entries()).map(([name, count]) => ({ name, count }));
   },
 });
 
-// Add a new service
 export const add = mutation({
   args: {
     title: v.string(),
     description: v.optional(v.string()),
-    category: v.optional(v.string()),
+    categories: v.optional(v.array(v.string())),
     duration: v.optional(v.string()),
     price: v.optional(v.number()),
     priceUnit: v.optional(v.string()),
     features: v.optional(v.array(featureValidator)),
     imageStorageIds: v.optional(v.array(v.id("_storage"))),
+    targetAudience: v.optional(v.string()),
+    location: v.optional(v.string()),
+    learningGoals: v.optional(v.array(v.string())),
+    customizable: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
     await assertAdmin(ctx);
@@ -108,40 +128,46 @@ export const add = mutation({
   },
 });
 
-// Update a service — uses replace to properly clear optional fields
 export const update = mutation({
   args: {
     id: v.id("services"),
     title: v.string(),
     description: v.optional(v.string()),
-    category: v.optional(v.string()),
+    categories: v.optional(v.array(v.string())),
     duration: v.optional(v.string()),
     price: v.optional(v.number()),
     priceUnit: v.optional(v.string()),
     features: v.optional(v.array(featureValidator)),
     imageStorageIds: v.optional(v.array(v.id("_storage"))),
+    targetAudience: v.optional(v.string()),
+    location: v.optional(v.string()),
+    learningGoals: v.optional(v.array(v.string())),
+    customizable: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
     await assertAdmin(ctx);
     const existing = await ctx.db.get(args.id);
     if (!existing) throw new Error("Dienst niet gevonden");
 
-    // Build the full replacement document, preserving order
+    // Replace the full document, clearing legacy `category` field
     await ctx.db.replace(args.id, {
       title: args.title,
       description: args.description,
-      category: args.category,
+      categories: args.categories,
       duration: args.duration,
       price: args.price,
       priceUnit: args.priceUnit,
       features: args.features,
       imageStorageIds: args.imageStorageIds,
+      targetAudience: args.targetAudience,
+      location: args.location,
+      learningGoals: args.learningGoals,
+      customizable: args.customizable,
       order: existing.order,
     });
   },
 });
 
-// Remove an image from a service
 export const removeImage = mutation({
   args: {
     serviceId: v.id("services"),
@@ -152,10 +178,8 @@ export const removeImage = mutation({
     const service = await ctx.db.get(args.serviceId);
     if (!service) throw new Error("Dienst niet gevonden");
 
-    // Delete from storage
     await ctx.storage.delete(args.storageId);
 
-    // Remove from the array
     const newIds = (service.imageStorageIds || []).filter(
       (id) => id !== args.storageId
     );
@@ -165,7 +189,6 @@ export const removeImage = mutation({
   },
 });
 
-// Generate upload URL (for service images)
 export const generateUploadUrl = mutation({
   args: {},
   handler: async (ctx) => {
@@ -174,7 +197,6 @@ export const generateUploadUrl = mutation({
   },
 });
 
-// Remove a service
 export const remove = mutation({
   args: { id: v.id("services") },
   handler: async (ctx, args) => {
@@ -183,7 +205,6 @@ export const remove = mutation({
   },
 });
 
-// Reorder services
 export const reorder = mutation({
   args: { ids: v.array(v.id("services")) },
   handler: async (ctx, args) => {

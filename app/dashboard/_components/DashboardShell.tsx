@@ -18,6 +18,7 @@ import { ErvaringenManager } from "./ErvaringenManager";
 import { AccountManager } from "./AccountManager";
 import { ReviewsManager } from "./ReviewsManager";
 import { DashboardAuth } from "./DashboardAuth";
+import { CharityManager } from "./CharityManager";
 import {
   Film,
   Share2,
@@ -42,6 +43,8 @@ import {
   Building2,
   Phone,
   FileText,
+  Type,
+  Heart,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -70,11 +73,13 @@ type SidebarItem = {
 const SIDEBAR_ITEMS: SidebarItem[] = [
   { id: "services", label: "Aanbod", icon: <Briefcase className="h-4 w-4" />, group: "Content" },
   { id: "categories", label: "Categorieën", icon: <FolderOpen className="h-4 w-4" />, group: "Content" },
+  { id: "hero-text", label: "Hero Tekst", icon: <Type className="h-4 w-4" />, group: "Content" },
   { id: "video", label: "Video", icon: <Film className="h-4 w-4" />, group: "Content" },
   { id: "gallery", label: "Foto's", icon: <ImagePlus className="h-4 w-4" />, group: "Content" },
   { id: "story", label: "Verhaal", icon: <BookOpen className="h-4 w-4" />, group: "Content" },
   { id: "pillars", label: "Pilaren", icon: <Gem className="h-4 w-4" />, group: "Content" },
   { id: "ervaringen", label: "Ervaringen", icon: <Quote className="h-4 w-4" />, group: "Content" },
+  { id: "charities", label: "Goede Doelen", icon: <Heart className="h-4 w-4" />, group: "Content" },
   { id: "reviews", label: "Reviews", icon: <MessageSquareText className="h-4 w-4" />, group: "Content" },
   { id: "social", label: "Social Media", icon: <Share2 className="h-4 w-4" />, group: "Communicatie" },
   { id: "messages", label: "Berichten", icon: <MessageSquare className="h-4 w-4" />, group: "Communicatie" },
@@ -195,6 +200,8 @@ export function DashboardShell({
         return <ServicesManager preloadedServices={preloadedServices} />;
       case "categories":
         return <CategoriesManager preloadedCategories={preloadedCategories} />;
+      case "hero-text":
+        return <HeroTextManager preloadedSettings={preloadedSettings} />;
       case "video":
         return <VideoManager preloadedSettings={preloadedSettings} />;
       case "gallery":
@@ -210,6 +217,8 @@ export function DashboardShell({
         return <PillarsManager preloadedPillars={preloadedPillars} />;
       case "ervaringen":
         return <ErvaringenManager preloadedErvaringen={preloadedErvaringen} />;
+      case "charities":
+        return <CharityManager />;
       case "reviews":
         return <ReviewsManager />;
       case "social":
@@ -380,6 +389,135 @@ export function DashboardShell({
         </main>
       </div>
     </div>
+  );
+}
+
+// ─── Hero Text Manager ───────────────────────────────────────────────────────
+
+function HeroTextManager({
+  preloadedSettings,
+}: {
+  preloadedSettings: Preloaded<typeof api.siteSettings.get>;
+}) {
+  const settings = usePreloadedQuery(preloadedSettings);
+  const upsertSettings = useMutation(api.siteSettings.upsert);
+  const [heroSubtitle, setHeroSubtitle] = useState(
+    settings?.heroSubtitle || "Ervaren in het begeleiden van naschoolse activiteiten"
+  );
+  const [heroText, setHeroText] = useState(
+    settings?.heroText ||
+      "Ik activeer de kinderen om een stukje van hunzelf mee te nemen in het creatief proces. Dit is mijn passie."
+  );
+  const [heroHighlight, setHeroHighlight] = useState(
+    settings?.heroHighlight || "Elk verhaal mag gehoord worden."
+  );
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (settings) {
+      setHeroSubtitle(
+        settings.heroSubtitle ||
+          "Ervaren in het begeleiden van naschoolse activiteiten"
+      );
+      setHeroText(
+        settings.heroText ||
+          "Ik activeer de kinderen om een stukje van hunzelf mee te nemen in het creatief proces. Dit is mijn passie."
+      );
+      setHeroHighlight(
+        settings.heroHighlight || "Elk verhaal mag gehoord worden."
+      );
+    }
+  }, [settings]);
+
+  const handleSave = async () => {
+    setSaving(true);
+    try {
+      await upsertSettings({
+        heroSubtitle: heroSubtitle.trim() || undefined,
+        heroText: heroText.trim() || undefined,
+        heroHighlight: heroHighlight.trim() || undefined,
+      });
+      toast.success("Hero teksten opgeslagen!");
+    } catch {
+      toast.error("Fout bij opslaan");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
+            <Type className="h-5 w-5 text-primary" />
+          </div>
+          <div>
+            <CardTitle>Hero Teksten</CardTitle>
+            <CardDescription>
+              De teksten die onder de drie trefwoorden (Plezier, Zelfexpressie, Creëren) op de homepage worden getoond.
+            </CardDescription>
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent className="space-y-5">
+        <div className="space-y-2">
+          <Label>Ondertitel</Label>
+          <p className="text-xs text-muted-foreground">
+            De vetgedrukte koptekst onder de drie trefwoorden.
+          </p>
+          <Input
+            placeholder="bijv. Ervaren in het begeleiden van naschoolse activiteiten"
+            value={heroSubtitle}
+            onChange={(e) => setHeroSubtitle(e.target.value)}
+          />
+        </div>
+        <div className="space-y-2">
+          <Label>Tekst</Label>
+          <p className="text-xs text-muted-foreground">
+            De hoofdtekst die onder de ondertitel wordt getoond.
+          </p>
+          <Textarea
+            placeholder="bijv. Ik activeer de kinderen om een stukje van hunzelf mee te nemen..."
+            value={heroText}
+            onChange={(e) => setHeroText(e.target.value)}
+            rows={3}
+          />
+        </div>
+        <div className="space-y-2">
+          <Label>Gemarkeerde tekst</Label>
+          <p className="text-xs text-muted-foreground">
+            De gekleurde tekst aan het einde van de paragraaf (wordt in de primaire kleur weergegeven).
+          </p>
+          <Input
+            placeholder="bijv. Elk verhaal mag gehoord worden."
+            value={heroHighlight}
+            onChange={(e) => setHeroHighlight(e.target.value)}
+          />
+        </div>
+
+        {/* Preview */}
+        <div className="rounded-xl border border-border bg-muted/30 p-5 space-y-3">
+          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+            Voorbeeld
+          </p>
+          <h3 className="text-lg font-extrabold text-foreground leading-snug">
+            {heroSubtitle}
+          </h3>
+          <p className="text-sm text-muted-foreground leading-relaxed">
+            {heroText}{" "}
+            {heroHighlight && (
+              <span className="text-primary font-bold">{heroHighlight}</span>
+            )}
+          </p>
+        </div>
+
+        <Button onClick={handleSave} disabled={saving} className="gap-2">
+          <Save className="h-4 w-4" />
+          {saving ? "Opslaan..." : "Opslaan"}
+        </Button>
+      </CardContent>
+    </Card>
   );
 }
 
@@ -588,13 +726,11 @@ function BusinessInfoManager({
   const settings = usePreloadedQuery(preloadedSettings);
   const upsertSettings = useMutation(api.siteSettings.upsert);
   const [kvk, setKvk] = useState(settings?.kvkNumber || "");
-  const [address, setAddress] = useState(settings?.businessAddress || "");
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     if (settings) {
       setKvk(settings.kvkNumber || "");
-      setAddress(settings.businessAddress || "");
     }
   }, [settings]);
 
@@ -603,7 +739,6 @@ function BusinessInfoManager({
     try {
       await upsertSettings({
         kvkNumber: kvk.trim() || undefined,
-        businessAddress: address.trim() || undefined,
       });
       toast.success("Bedrijfsgegevens opgeslagen!");
     } catch {
@@ -623,7 +758,7 @@ function BusinessInfoManager({
           <div>
             <CardTitle>Bedrijfsgegevens</CardTitle>
             <CardDescription>
-              KvK-nummer, adres en andere bedrijfsinformatie die in de footer wordt getoond.
+              KvK-nummer en andere bedrijfsinformatie die in de footer wordt getoond.
             </CardDescription>
           </div>
         </div>
@@ -635,16 +770,6 @@ function BusinessInfoManager({
             placeholder="bijv. 12345678"
             value={kvk}
             onChange={(e) => setKvk(e.target.value)}
-            className="max-w-sm"
-          />
-        </div>
-        <div className="space-y-2">
-          <Label>Adres</Label>
-          <Textarea
-            placeholder="bijv. Straatnaam 1, 1234 AB Amsterdam"
-            value={address}
-            onChange={(e) => setAddress(e.target.value)}
-            rows={3}
             className="max-w-sm"
           />
         </div>

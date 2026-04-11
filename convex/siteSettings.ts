@@ -42,6 +42,9 @@ export const upsert = mutation({
     contactEmailDisplay: v.optional(v.string()),
     kvkNumber: v.optional(v.string()),
     businessAddress: v.optional(v.string()),
+    heroSubtitle: v.optional(v.string()),
+    heroText: v.optional(v.string()),
+    heroHighlight: v.optional(v.string()),
     termsContent: v.optional(v.string()),
     privacyContent: v.optional(v.string()),
   },
@@ -60,6 +63,9 @@ export const upsert = mutation({
         contactEmailDisplay: args.contactEmailDisplay,
         kvkNumber: args.kvkNumber,
         businessAddress: args.businessAddress,
+        heroSubtitle: args.heroSubtitle,
+        heroText: args.heroText,
+        heroHighlight: args.heroHighlight,
         termsContent: args.termsContent,
         privacyContent: args.privacyContent,
       });
@@ -76,11 +82,31 @@ export const upsert = mutation({
       if (args.contactEmailDisplay !== undefined) patch.contactEmailDisplay = args.contactEmailDisplay;
       if (args.kvkNumber !== undefined) patch.kvkNumber = args.kvkNumber;
       if (args.businessAddress !== undefined) patch.businessAddress = args.businessAddress;
+      if (args.heroSubtitle !== undefined) patch.heroSubtitle = args.heroSubtitle;
+      if (args.heroText !== undefined) patch.heroText = args.heroText;
+      if (args.heroHighlight !== undefined) patch.heroHighlight = args.heroHighlight;
       if (args.termsContent !== undefined) patch.termsContent = args.termsContent;
       if (args.privacyContent !== undefined) patch.privacyContent = args.privacyContent;
       if (Object.keys(patch).length > 0) {
         await ctx.db.patch(existing[0]._id, patch);
       }
+    }
+  },
+});
+
+// Remove hero video (clear both URL and uploaded file)
+export const removeVideo = mutation({
+  args: {},
+  handler: async (ctx) => {
+    const existing = await ctx.db.query("siteSettings").take(1);
+    if (existing.length > 0) {
+      if (existing[0].heroVideoStorageId) {
+        await ctx.storage.delete(existing[0].heroVideoStorageId);
+      }
+      await ctx.db.patch(existing[0]._id, {
+        heroVideoUrl: undefined,
+        heroVideoStorageId: undefined,
+      });
     }
   },
 });

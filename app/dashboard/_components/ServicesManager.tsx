@@ -40,9 +40,15 @@ import {
   UploadCloud,
   ImageIcon,
   ArrowUpDown,
+  Crop,
+  Target,
+  MapPin,
+  GraduationCap,
+  Info,
 } from "lucide-react";
 import { Id } from "@/convex/_generated/dataModel";
 import { DragDropContext, Droppable, Draggable } from "@hello-pangea/dnd";
+import { ImageCropper } from "./ImageCropper";
 
 type Feature = { title: string; description: string; duration?: string };
 
@@ -78,23 +84,38 @@ export function ServicesManager({
   // Form fields
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
-  const [category, setCategory] = useState("");
+  const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [duration, setDuration] = useState("");
   const [price, setPrice] = useState("");
   const [priceUnit, setPriceUnit] = useState("");
   const [features, setFeatures] = useState<Feature[]>([]);
   const [imageStorageIds, setImageStorageIds] = useState<Id<"_storage">[]>([]);
   const [uploadingImage, setUploadingImage] = useState(false);
+  const [targetAudience, setTargetAudience] = useState("");
+  const [location, setLocation] = useState("");
+  const [learningGoals, setLearningGoals] = useState<string[]>([]);
+  const [customizable, setCustomizable] = useState(false);
+
+  // Cropper state
+  const [cropperOpen, setCropperOpen] = useState(false);
+  const [cropperImageSrc, setCropperImageSrc] = useState<string | null>(null);
+  const [editingImageIndex, setEditingImageIndex] = useState<number | null>(null);
+  const [localImageUrls, setLocalImageUrls] = useState<Record<string, string>>({});
 
   const resetForm = () => {
     setTitle("");
     setDescription("");
-    setCategory("");
+    setSelectedCategories([]);
     setDuration("");
     setPrice("");
     setPriceUnit("");
     setFeatures([]);
     setImageStorageIds([]);
+    setLocalImageUrls({});
+    setTargetAudience("");
+    setLocation("");
+    setLearningGoals([]);
+    setCustomizable(false);
     setDialogOpen(false);
     setEditingId(null);
   };
@@ -108,7 +129,7 @@ export function ServicesManager({
     setEditingId(service._id);
     setTitle(service.title);
     setDescription(service.description || "");
-    setCategory(service.category || "");
+    setSelectedCategories(service.categories || []);
     setDuration(service.duration || "");
     setPrice(
       service.price !== undefined && service.price !== null
@@ -126,6 +147,10 @@ export function ServicesManager({
         : []
     );
     setImageStorageIds(service.imageStorageIds || []);
+    setTargetAudience(service.targetAudience || "");
+    setLocation(service.location || "");
+    setLearningGoals(service.learningGoals || []);
+    setCustomizable(service.customizable || false);
     setDialogOpen(true);
   };
 
@@ -149,41 +174,106 @@ export function ServicesManager({
     setFeatures((prev) => prev.filter((_, i) => i !== index));
   };
 
-  const handleImageUpload = useCallback(
-    async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const toggleCategory = (catName: string) => {
+    setSelectedCategories((prev) =>
+      prev.includes(catName)
+        ? prev.filter((c) => c !== catName)
+        : [...prev, catName]
+    );
+  };
+
+  const addLearningGoal = () => {
+    setLearningGoals((prev) => [...prev, ""]);
+  };
+
+  const updateLearningGoal = (index: number, value: string) => {
+    setLearningGoals((prev) => {
+      const updated = [...prev];
+      updated[index] = value;
+      return updated;
+    });
+  };
+
+  const removeLearningGoal = (index: number) => {
+    setLearningGoals((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const currentServiceImageUrls = editingId
+    ? services.find((s) => s._id === editingId)?.imageUrls || []
+    : [];
+
+  const handleImageSelect = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
       if (!e.target.files || e.target.files.length === 0) return;
+      const file = e.target.files[0];
+      const reader = new FileReader();
+      reader.onload = () => {
+        setCropperImageSrc(reader.result as string);
+        setEditingImageIndex(null);
+        setCropperOpen(true);
+      };
+      reader.readAsDataURL(file);
+      e.target.value = "";
+    },
+    []
+  );
+
+  const handleEditImage = useCallback(
+    (index: number) => {
+      const storageId = imageStorageIds[index];
+      const url = (storageId && localImageUrls[storageId]) || currentServiceImageUrls[index];
+      if (!url) return;
+      setCropperImageSrc(url);
+      setEditingImageIndex(index);
+      setCropperOpen(true);
+    },
+    [currentServiceImageUrls, imageStorageIds, localImageUrls]
+  );
+
+  const uploadCroppedImage = useCallback(
+    async (blob: Blob) => {
+      const previewUrl = URL.createObjectURL(blob);
       setUploadingImage(true);
+      setCropperOpen(false);
+      setCropperImageSrc(null);
       try {
-        const file = e.target.files[0];
         const uploadUrl = await generateUploadUrl();
         const result = await fetch(uploadUrl, {
           method: "POST",
-          headers: { "Content-Type": file.type },
-          body: file,
+          headers: { "Content-Type": "image/jpeg" },
+          body: blob,
         });
         const { storageId } = await result.json();
-        if (storageId) {
+        if (!storageId) throw new Error("No storageId");
+
+        setLocalImageUrls((prev) => ({ ...prev, [storageId]: previewUrl }));
+
+        if (editingImageIndex !== null) {
+          setImageStorageIds((prev) => {
+            const updated = [...prev];
+            updated[editingImageIndex] = storageId;
+            return updated;
+          });
+          toast.success("Afbeelding bijgewerkt!");
+        } else {
           setImageStorageIds((prev) => [...prev, storageId]);
           toast.success("Afbeelding geüpload!");
         }
       } catch {
+        URL.revokeObjectURL(previewUrl);
         toast.error("Fout bij uploaden afbeelding");
       } finally {
         setUploadingImage(false);
-        // Reset the input
-        e.target.value = "";
+        setEditingImageIndex(null);
       }
     },
-    [generateUploadUrl]
+    [generateUploadUrl, editingImageIndex]
   );
 
   const handleRemoveImage = (storageId: Id<"_storage">) => {
     setImageStorageIds((prev) => prev.filter((id) => id !== storageId));
-    // If editing an existing service, also delete from storage
     if (editingId) {
-      removeImage({ serviceId: editingId, storageId }).catch(() => {
-        // Might fail if not saved yet — that's okay
-      });
+      removeImage({ serviceId: editingId, storageId }).catch(() => {});
     }
   };
 
@@ -202,32 +292,28 @@ export function ServicesManager({
           ...(f.duration?.trim() ? { duration: f.duration.trim() } : {}),
         }));
 
+      const cleanGoals = learningGoals.filter((g) => g.trim());
+
+      const data = {
+        title: title.trim(),
+        description: description.trim() || undefined,
+        categories: selectedCategories.length > 0 ? selectedCategories : undefined,
+        duration: duration.trim() || undefined,
+        price: price.trim() ? parseFloat(price.trim()) : undefined,
+        priceUnit: priceUnit || undefined,
+        features: cleanFeatures.length > 0 ? cleanFeatures : undefined,
+        imageStorageIds: imageStorageIds.length > 0 ? imageStorageIds : undefined,
+        targetAudience: targetAudience.trim() || undefined,
+        location: location.trim() || undefined,
+        learningGoals: cleanGoals.length > 0 ? cleanGoals : undefined,
+        customizable: customizable || undefined,
+      };
+
       if (editingId) {
-        await updateService({
-          id: editingId,
-          title: title.trim(),
-          description: description.trim() || undefined,
-          category: category || undefined,
-          duration: duration.trim() || undefined,
-          price: price.trim() ? parseFloat(price.trim()) : undefined,
-          priceUnit: priceUnit || undefined,
-          features: cleanFeatures.length > 0 ? cleanFeatures : undefined,
-          imageStorageIds:
-            imageStorageIds.length > 0 ? imageStorageIds : undefined,
-        });
+        await updateService({ id: editingId, ...data });
         toast.success("Dienst bijgewerkt");
       } else {
-        await addService({
-          title: title.trim(),
-          description: description.trim() || undefined,
-          category: category || undefined,
-          duration: duration.trim() || undefined,
-          price: price.trim() ? parseFloat(price.trim()) : undefined,
-          priceUnit: priceUnit || undefined,
-          features: cleanFeatures.length > 0 ? cleanFeatures : undefined,
-          imageStorageIds:
-            imageStorageIds.length > 0 ? imageStorageIds : undefined,
-        });
+        await addService(data);
         toast.success("Dienst toegevoegd");
       }
       resetForm();
@@ -269,11 +355,6 @@ export function ServicesManager({
     return sorted;
   };
 
-  // Get image URLs for the current editing service
-  const currentServiceImageUrls = editingId
-    ? services.find((s) => s._id === editingId)?.imageUrls || []
-    : [];
-
   const formContent = (
     <div className="space-y-5 max-h-[70vh] overflow-y-auto pr-1">
       <div className="space-y-2">
@@ -285,24 +366,29 @@ export function ServicesManager({
         />
       </div>
 
-      {/* Category dropdown */}
+      {/* Multi-category selector */}
       <div className="space-y-2">
-        <Label>Categorie</Label>
+        <Label>Categorieën</Label>
         {categories.length > 0 ? (
-          <div className="relative">
-            <select
-              value={category}
-              onChange={(e) => setCategory(e.target.value)}
-              className="w-full h-10 px-3 pr-10 rounded-md border border-input bg-background text-sm text-foreground appearance-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-ring"
-            >
-              <option value="">Geen categorie</option>
-              {categories.map((cat) => (
-                <option key={cat._id} value={cat.name}>
+          <div className="flex flex-wrap gap-2">
+            {categories.map((cat) => {
+              const isSelected = selectedCategories.includes(cat.name);
+              return (
+                <button
+                  key={cat._id}
+                  type="button"
+                  onClick={() => toggleCategory(cat.name)}
+                  className={`px-3 py-1.5 rounded-full text-sm font-medium transition-all cursor-pointer border ${
+                    isSelected
+                      ? "bg-primary text-primary-foreground border-primary"
+                      : "bg-muted text-muted-foreground border-border hover:border-primary/40"
+                  }`}
+                >
                   {cat.name}
-                </option>
-              ))}
-            </select>
-            <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+                  {isSelected && <span className="ml-1.5">✓</span>}
+                </button>
+              );
+            })}
           </div>
         ) : (
           <div className="text-sm text-muted-foreground bg-muted/50 rounded-lg p-3">
@@ -329,16 +415,14 @@ export function ServicesManager({
           Afbeeldingen (optioneel)
         </Label>
 
-        {/* Existing images preview */}
         {imageStorageIds.length > 0 && (
           <div className="grid grid-cols-3 gap-3">
             {imageStorageIds.map((storageId, idx) => {
-              // Try to get URL from the service's resolved imageUrls
-              const url = currentServiceImageUrls[idx] || null;
+              const url = localImageUrls[storageId] || currentServiceImageUrls[idx] || null;
               return (
                 <div
                   key={storageId}
-                  className="relative aspect-video rounded-lg overflow-hidden bg-muted border border-border"
+                  className="relative aspect-video rounded-lg overflow-hidden bg-muted border border-border group"
                 >
                   {url ? (
                     // eslint-disable-next-line @next/next/no-img-element
@@ -352,13 +436,24 @@ export function ServicesManager({
                       <ImageIcon className="h-6 w-6" />
                     </div>
                   )}
-                  <button
-                    type="button"
-                    onClick={() => handleRemoveImage(storageId)}
-                    className="absolute top-1 right-1 h-6 w-6 rounded-full bg-destructive text-destructive-foreground flex items-center justify-center hover:bg-destructive/90"
-                  >
-                    <X className="h-3 w-3" />
-                  </button>
+                  <div className="absolute top-1 right-1 flex gap-1">
+                    {url && (
+                      <button
+                        type="button"
+                        onClick={() => handleEditImage(idx)}
+                        className="h-6 w-6 rounded-full bg-primary text-primary-foreground flex items-center justify-center hover:bg-primary/90 opacity-0 group-hover:opacity-100 transition-opacity"
+                      >
+                        <Crop className="h-3 w-3" />
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveImage(storageId)}
+                      className="h-6 w-6 rounded-full bg-destructive text-destructive-foreground flex items-center justify-center hover:bg-destructive/90"
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  </div>
                 </div>
               );
             })}
@@ -370,7 +465,7 @@ export function ServicesManager({
             id="service-image-upload"
             type="file"
             accept="image/*"
-            onChange={handleImageUpload}
+            onChange={handleImageSelect}
             className="hidden"
             disabled={uploadingImage}
           />
@@ -386,6 +481,83 @@ export function ServicesManager({
             Afbeelding toevoegen
           </Label>
         </div>
+      </div>
+
+      {/* Target Audience */}
+      <div className="space-y-2">
+        <Label className="flex items-center gap-2">
+          <Target className="h-4 w-4" />
+          Doelgroep (optioneel)
+        </Label>
+        <Input
+          placeholder="bijv. Kinderen 8-12 jaar, leerkrachten basisonderwijs"
+          value={targetAudience}
+          onChange={(e) => setTargetAudience(e.target.value)}
+        />
+      </div>
+
+      {/* Location */}
+      <div className="space-y-2">
+        <Label className="flex items-center gap-2">
+          <MapPin className="h-4 w-4" />
+          Locatie (optioneel)
+        </Label>
+        <Input
+          placeholder="bijv. Op school, online, of op locatie"
+          value={location}
+          onChange={(e) => setLocation(e.target.value)}
+        />
+      </div>
+
+      {/* Learning Goals */}
+      <div className="space-y-3">
+        <div className="flex items-center justify-between">
+          <Label className="flex items-center gap-2">
+            <GraduationCap className="h-4 w-4" />
+            Leerdoelen (optioneel)
+          </Label>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={addLearningGoal}
+            className="gap-1.5"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            Leerdoel toevoegen
+          </Button>
+        </div>
+
+        {learningGoals.length > 0 && (
+          <div className="space-y-2">
+            {learningGoals.map((goal, index) => (
+              <div key={index} className="flex gap-2 items-center">
+                <span className="text-muted-foreground shrink-0">•</span>
+                <Input
+                  placeholder="bijv. Leren werken met een camera"
+                  value={goal}
+                  onChange={(e) => updateLearningGoal(index, e.target.value)}
+                  className="h-9 text-sm"
+                />
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="h-8 w-8 p-0 text-destructive hover:text-destructive shrink-0"
+                  onClick={() => removeLearningGoal(index)}
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {learningGoals.length === 0 && (
+          <p className="text-xs text-muted-foreground">
+            Voeg leerdoelen toe die in deze workshop worden behaald.
+          </p>
+        )}
       </div>
 
       <div className="grid sm:grid-cols-3 gap-4">
@@ -424,6 +596,27 @@ export function ServicesManager({
             <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
           </div>
         </div>
+      </div>
+
+      {/* Customizable toggle */}
+      <div className="flex items-center gap-3 p-3 rounded-lg border border-border bg-muted/30">
+        <label className="flex items-center gap-3 cursor-pointer flex-1">
+          <input
+            type="checkbox"
+            checked={customizable}
+            onChange={(e) => setCustomizable(e.target.checked)}
+            className="h-4 w-4 rounded border-border text-primary focus:ring-primary"
+          />
+          <div>
+            <span className="text-sm font-medium text-foreground flex items-center gap-1.5">
+              <Info className="h-3.5 w-3.5" />
+              Aanpasbaar op aanvraag
+            </span>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              Toon een label dat dit aanbod flexibel is en op aanvraag aangepast kan worden.
+            </p>
+          </div>
+        </label>
       </div>
 
       {/* Features editor */}
@@ -587,7 +780,6 @@ export function ServicesManager({
                                 : "hover:border-primary/20"
                             }`}
                           >
-                            {/* Drag handle */}
                             <div
                               {...provided.dragHandleProps}
                               className="mt-1 cursor-grab active:cursor-grabbing text-muted-foreground hover:text-foreground"
@@ -595,7 +787,6 @@ export function ServicesManager({
                               <GripVertical className="h-5 w-5" />
                             </div>
 
-                            {/* Service thumbnail */}
                             {service.imageUrls &&
                               service.imageUrls.length > 0 && (
                                 <div className="w-16 h-16 rounded-lg overflow-hidden bg-muted shrink-0">
@@ -608,15 +799,19 @@ export function ServicesManager({
                                 </div>
                               )}
 
-                            {/* Content */}
                             <div
                               className="flex-1 min-w-0 cursor-pointer"
                               onClick={() => openEdit(service)}
                             >
-                              <div className="flex items-center gap-2 mb-1">
-                                {service.category && (
-                                  <span className="text-xs font-bold px-2 py-0.5 rounded-md bg-primary/10 text-primary">
-                                    {service.category}
+                              <div className="flex items-center gap-2 mb-1 flex-wrap">
+                                {service.categories && service.categories.map((cat) => (
+                                  <span key={cat} className="text-xs font-bold px-2 py-0.5 rounded-md bg-primary/10 text-primary">
+                                    {cat}
+                                  </span>
+                                ))}
+                                {service.customizable && (
+                                  <span className="text-xs font-medium px-2 py-0.5 rounded-md bg-brand-gold/10 text-brand-gold">
+                                    Aanpasbaar
                                   </span>
                                 )}
                                 <span className="text-xs text-muted-foreground">
@@ -635,7 +830,7 @@ export function ServicesManager({
                                 {service.price !== undefined &&
                                   service.price !== null && (
                                     <span>
-                                      💰 €{service.price}
+                                      €{service.price}
                                       {service.priceUnit
                                         ? ` ${service.priceUnit}`
                                         : ""}
@@ -644,23 +839,25 @@ export function ServicesManager({
                                 {service.features &&
                                   service.features.length > 0 && (
                                     <span>
-                                      📋 {service.features.length} feature
+                                      {service.features.length} feature
                                       {service.features.length !== 1 ? "s" : ""}
                                     </span>
                                   )}
-                                {service.imageUrls &&
-                                  service.imageUrls.length > 0 && (
-                                    <span>
-                                      🖼️ {service.imageUrls.length} foto
-                                      {service.imageUrls.length !== 1
-                                        ? "&apos;s"
-                                        : ""}
-                                    </span>
-                                  )}
+                                {service.targetAudience && (
+                                  <span className="flex items-center gap-1">
+                                    <Target className="h-3 w-3" />
+                                    {service.targetAudience}
+                                  </span>
+                                )}
+                                {service.location && (
+                                  <span className="flex items-center gap-1">
+                                    <MapPin className="h-3 w-3" />
+                                    {service.location}
+                                  </span>
+                                )}
                               </div>
                             </div>
 
-                            {/* Actions */}
                             <div className="flex gap-1 shrink-0">
                               <Button
                                 variant="ghost"
@@ -697,7 +894,6 @@ export function ServicesManager({
         </CardContent>
       </Card>
 
-      {/* Add/Edit Dialog */}
       <Dialog open={dialogOpen} onOpenChange={(open) => !open && resetForm()}>
         <DialogContent className="sm:max-w-2xl">
           <DialogHeader>
@@ -713,6 +909,17 @@ export function ServicesManager({
           {formContent}
         </DialogContent>
       </Dialog>
+
+      <ImageCropper
+        open={cropperOpen}
+        imageSrc={cropperImageSrc}
+        onClose={() => {
+          setCropperOpen(false);
+          setCropperImageSrc(null);
+          setEditingImageIndex(null);
+        }}
+        onCropComplete={uploadCroppedImage}
+      />
     </>
   );
 }

@@ -62,10 +62,20 @@ export const update = mutation({
     if (existing && existing.name !== args.name) {
       const services = await ctx.db
         .query("services")
-        .withIndex("by_category", (q) => q.eq("category", existing.name))
+        .withIndex("by_order")
         .take(200);
       for (const service of services) {
-        await ctx.db.patch(service._id, { category: args.name });
+        // Handle new multi-category field
+        if (service.categories && service.categories.includes(existing.name)) {
+          const updated = service.categories.map((c: string) =>
+            c === existing.name ? args.name : c
+          );
+          await ctx.db.patch(service._id, { categories: updated });
+        }
+        // Handle legacy single category field
+        if (service.category === existing.name) {
+          await ctx.db.patch(service._id, { category: args.name });
+        }
       }
     }
 

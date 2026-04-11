@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
-import { Mail, Phone, MapPin, Building2 } from "lucide-react";
+import { Mail, Phone, Building2 } from "lucide-react";
 
 export function Footer() {
   const year = new Date().getFullYear();
@@ -13,12 +13,11 @@ export function Footer() {
   const phone = settings?.phone;
   const displayEmail = settings?.contactEmailDisplay;
   const kvk = settings?.kvkNumber;
-  const address = settings?.businessAddress;
   const hasTerms = !!settings?.termsContent;
   const hasPrivacy = !!settings?.privacyContent;
 
   return (
-    <footer className="py-16 px-6 bg-foreground text-background relative overflow-hidden">
+    <footer className="py-10 md:py-16 px-4 md:px-6 bg-foreground text-background relative overflow-hidden">
       {/* Subtle brand glow */}
       <div className="absolute top-0 left-1/3 w-[300px] h-[200px] bg-primary/10 rounded-full blur-[100px] pointer-events-none" />
       <div className="absolute bottom-0 right-1/4 w-[250px] h-[150px] bg-brand-gold/8 rounded-full blur-[80px] pointer-events-none" />
@@ -26,8 +25,8 @@ export function Footer() {
       <div className="max-w-5xl mx-auto relative z-10">
         {/* Top section: Brand + Contact info + Nav */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-10 mb-10">
-          {/* Brand */}
-          <div>
+          {/* Brand — hidden on mobile */}
+          <div className="hidden md:block">
             <div className="flex items-center gap-2.5 mb-3">
               {logoUrl && (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -69,12 +68,6 @@ export function Footer() {
                 {phone}
               </a>
             )}
-            {address && (
-              <div className="flex items-start gap-2.5 text-sm text-background/70">
-                <MapPin className="h-4 w-4 shrink-0 mt-0.5" />
-                <span className="whitespace-pre-line">{address}</span>
-              </div>
-            )}
             {kvk && (
               <div className="flex items-center gap-2.5 text-sm text-background/70">
                 <Building2 className="h-4 w-4 shrink-0" />
@@ -100,6 +93,12 @@ export function Footer() {
                 className="text-sm text-background/70 hover:text-background transition-colors w-fit"
               >
                 Ervaringen
+              </Link>
+              <Link
+                href="/goede-doelen"
+                className="text-sm text-background/70 hover:text-background transition-colors w-fit"
+              >
+                Goede doelen
               </Link>
               <Link
                 href="/gallery"

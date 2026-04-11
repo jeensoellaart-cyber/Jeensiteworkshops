@@ -15,6 +15,54 @@ function getVimeoId(url: string): string | null {
   return match ? match[1] : null;
 }
 
+function VideoEmbed({
+  ytId,
+  vimeoId,
+  videoFileUrl,
+  videoUrl,
+}: {
+  ytId: string | null;
+  vimeoId: string | null;
+  videoFileUrl: string | null;
+  videoUrl: string | null;
+}) {
+  return (
+    <div className="relative aspect-video rounded-2xl overflow-hidden shadow-2xl ring-2 ring-primary/15 bg-muted">
+      {ytId ? (
+        <iframe
+          src={`https://www.youtube.com/embed/${ytId}?autoplay=0&rel=0&modestbranding=1`}
+          className="absolute inset-0 w-full h-full"
+          allow="autoplay; encrypted-media; fullscreen"
+          allowFullScreen
+          title="Hero video"
+        />
+      ) : vimeoId ? (
+        <iframe
+          src={`https://player.vimeo.com/video/${vimeoId}?title=0&byline=0&portrait=0`}
+          className="absolute inset-0 w-full h-full"
+          allow="autoplay; fullscreen"
+          allowFullScreen
+          title="Hero video"
+        />
+      ) : videoFileUrl ? (
+        <video
+          src={videoFileUrl}
+          className="absolute inset-0 w-full h-full object-contain"
+          controls
+          playsInline
+        />
+      ) : videoUrl ? (
+        <video
+          src={videoUrl}
+          className="absolute inset-0 w-full h-full object-contain"
+          controls
+          playsInline
+        />
+      ) : null}
+    </div>
+  );
+}
+
 export function HeroVideo({
   preloadedSettings,
 }: {
@@ -28,18 +76,62 @@ export function HeroVideo({
   const ytId = videoUrl ? getYouTubeId(videoUrl) : null;
   const vimeoId = videoUrl ? getVimeoId(videoUrl) : null;
 
+  const hasVideo = !!(ytId || vimeoId || videoFileUrl || videoUrl);
+
+  const heroSubtitle = settings?.heroSubtitle || "Ervaren in het begeleiden van naschoolse activiteiten";
+  const heroText = settings?.heroText || "Ik activeer de kinderen om een stukje van hunzelf mee te nemen in het creatief proces. Dit is mijn passie.";
+  const heroHighlight = settings?.heroHighlight || "Elk verhaal mag gehoord worden.";
+
+  // No video — full-width cinematic hero
+  if (!hasVideo) {
+    return (
+      <section className="relative overflow-hidden bg-gradient-to-br from-brand-warm via-background to-background">
+        <div className="absolute -top-32 -right-32 w-[600px] h-[600px] rounded-full bg-primary/10 blur-[120px] pointer-events-none" />
+        <div className="absolute bottom-0 left-0 w-[400px] h-[400px] rounded-full bg-brand-gold/12 blur-[100px] pointer-events-none" />
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] rounded-full bg-gradient-to-br from-primary/[0.04] to-brand-gold/[0.04] blur-[60px] pointer-events-none" />
+
+        <div className="max-w-5xl mx-auto px-4 md:px-6 py-16 md:py-32 relative z-10">
+          <div className="text-center space-y-8 md:space-y-10">
+            <h1 className="text-6xl sm:text-7xl md:text-8xl lg:text-9xl font-black leading-[0.95] tracking-tight text-foreground">
+              <span className="text-primary">Plezier</span>
+              <br />
+              <span className="text-brand-gold">Zelfexpressie</span>
+              <br />
+              <span className="text-foreground">&amp; Creëren</span>
+            </h1>
+
+            <div className="max-w-2xl mx-auto space-y-4">
+              <div className="w-16 h-[3px] bg-gradient-to-r from-primary to-brand-gold mx-auto rounded-full" />
+              <h2 className="text-xl md:text-2xl font-extrabold text-foreground leading-snug">
+                {heroSubtitle}
+              </h2>
+              <p className="text-base md:text-lg text-muted-foreground leading-relaxed font-medium">
+                {heroText}{" "}
+                {heroHighlight && (
+                  <span className="text-primary font-bold">
+                    {heroHighlight}
+                  </span>
+                )}
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
+  // Has video — side-by-side layout
   return (
     <section className="relative overflow-hidden bg-gradient-to-br from-brand-warm via-background to-background">
-      {/* Vibrant brand glow */}
       <div className="absolute -top-32 -right-32 w-[600px] h-[600px] rounded-full bg-primary/10 blur-[120px] pointer-events-none" />
       <div className="absolute bottom-0 left-0 w-[400px] h-[400px] rounded-full bg-brand-gold/12 blur-[100px] pointer-events-none" />
 
-      <div className="max-w-6xl mx-auto px-6 py-16 md:py-24">
-        <div className="grid md:grid-cols-2 gap-10 md:gap-16 items-center">
-          {/* LEFT: Keywords + Text */}
+      <div className="max-w-6xl mx-auto px-4 md:px-6 py-8 md:py-24">
+        {/* Desktop: side-by-side */}
+        <div className="hidden md:grid md:grid-cols-2 gap-16 items-center">
           <div className="space-y-8">
             <div>
-              <h1 className="text-5xl sm:text-6xl lg:text-7xl font-black leading-[1.02] tracking-tight text-foreground">
+              <h1 className="text-6xl lg:text-7xl font-black leading-[1.02] tracking-tight text-foreground">
                 <span className="text-primary">Plezier</span>
                 <br />
                 <span className="text-brand-gold">Zelfexpressie</span>
@@ -49,67 +141,49 @@ export function HeroVideo({
             </div>
 
             <div className="space-y-4">
-              <h2 className="text-xl md:text-2xl font-extrabold text-foreground leading-snug">
-                Ervaren in het begeleiden van naschoolse activiteiten
+              <h2 className="text-2xl font-extrabold text-foreground leading-snug">
+                {heroSubtitle}
               </h2>
-              <p className="text-base md:text-lg text-muted-foreground leading-relaxed font-medium">
-                Ik activeer de kinderen om een stukje van hunzelf mee te nemen
-                in het creatief proces. Dit is mijn passie.{" "}
-                <span className="text-primary font-bold">
-                  Elk verhaal mag gehoord worden.
-                </span>
+              <p className="text-lg text-muted-foreground leading-relaxed font-medium">
+                {heroText}{" "}
+                {heroHighlight && (
+                  <span className="text-primary font-bold">
+                    {heroHighlight}
+                  </span>
+                )}
               </p>
             </div>
           </div>
 
-          {/* RIGHT: Video */}
           <div>
-            <div className="relative aspect-video rounded-2xl overflow-hidden shadow-2xl ring-2 ring-primary/15 bg-muted">
-              {ytId ? (
-                <iframe
-                  src={`https://www.youtube.com/embed/${ytId}?autoplay=0&rel=0&modestbranding=1`}
-                  className="absolute inset-0 w-full h-full"
-                  allow="autoplay; encrypted-media; fullscreen"
-                  allowFullScreen
-                  title="Hero video"
-                />
-              ) : vimeoId ? (
-                <iframe
-                  src={`https://player.vimeo.com/video/${vimeoId}?title=0&byline=0&portrait=0`}
-                  className="absolute inset-0 w-full h-full"
-                  allow="autoplay; fullscreen"
-                  allowFullScreen
-                  title="Hero video"
-                />
-              ) : videoFileUrl ? (
-                <video
-                  src={videoFileUrl}
-                  className="absolute inset-0 w-full h-full object-cover"
-                  controls
-                  playsInline
-                />
-              ) : videoUrl ? (
-                <video
-                  src={videoUrl}
-                  className="absolute inset-0 w-full h-full object-cover"
-                  controls
-                  playsInline
-                />
-              ) : (
-                <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-primary/5 to-brand-gold/5">
-                  <div className="text-center">
-                    <div className="w-16 h-16 mx-auto mb-3 rounded-full bg-brand-gold/15 flex items-center justify-center">
-                      <svg className="w-8 h-8 text-brand-gold" fill="currentColor" viewBox="0 0 24 24">
-                        <path d="M8 5v14l11-7z" />
-                      </svg>
-                    </div>
-                    <p className="text-muted-foreground text-sm">
-                      Video wordt binnenkort toegevoegd
-                    </p>
-                  </div>
-                </div>
+            <VideoEmbed ytId={ytId} vimeoId={vimeoId} videoFileUrl={videoFileUrl} videoUrl={videoUrl} />
+          </div>
+        </div>
+
+        {/* Mobile: stacked */}
+        <div className="flex flex-col gap-5 md:hidden">
+          <h1 className="text-5xl font-black leading-[1.02] tracking-tight text-foreground">
+            <span className="text-primary">Plezier</span>
+            <br />
+            <span className="text-brand-gold">Zelfexpressie</span>
+            <br />
+            <span className="text-foreground">&amp; Creëren</span>
+          </h1>
+
+          <VideoEmbed ytId={ytId} vimeoId={vimeoId} videoFileUrl={videoFileUrl} videoUrl={videoUrl} />
+
+          <div className="space-y-3">
+            <h2 className="text-xl font-extrabold text-foreground leading-snug">
+              {heroSubtitle}
+            </h2>
+            <p className="text-base text-muted-foreground leading-relaxed font-medium">
+              {heroText}{" "}
+              {heroHighlight && (
+                <span className="text-primary font-bold">
+                  {heroHighlight}
+                </span>
               )}
-            </div>
+            </p>
           </div>
         </div>
       </div>

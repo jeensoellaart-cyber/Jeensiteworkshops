@@ -2,7 +2,7 @@
 
 import { Preloaded, usePreloadedQuery, useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
-import { CheckCircle2, Mail, ArrowRight, Star } from "lucide-react";
+import { CheckCircle2, Mail, ArrowRight, Star, Info } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useState, useEffect } from "react";
 import Link from "next/link";
@@ -12,9 +12,9 @@ import {
 } from "./BackgroundIcons";
 import { ContactDialog } from "./ContactDialog";
 
-function getCategoryColor(category?: string) {
-  if (!category) return "primary";
-  const lower = category.toLowerCase();
+function getCategoryColor(categories?: string[]) {
+  if (!categories || categories.length === 0) return "primary";
+  const lower = categories[0].toLowerCase();
   if (lower.includes("film")) return "primary";
   if (lower.includes("schrij")) return "brand-gold";
   return "primary";
@@ -31,11 +31,9 @@ function getCategoryBgIcons(category: string | null) {
 function StarRating({
   avgRating,
   count,
-  color,
 }: {
   avgRating: number;
   count: number;
-  color: string;
 }) {
   return (
     <div className="flex items-center gap-1.5">
@@ -82,7 +80,9 @@ export function AanbodPage({
   }, [initialCategory]);
 
   const filteredServices = selectedCategory
-    ? allServices.filter((s) => s.category === selectedCategory)
+    ? allServices.filter((s) =>
+        s.categories && s.categories.includes(selectedCategory)
+      )
     : allServices;
 
   const selectedCatDoc = selectedCategory
@@ -94,7 +94,6 @@ export function AanbodPage({
     setContactDialogOpen(true);
   };
 
-  // Build a quick lookup for review stats
   const statsMap = new Map(
     reviewStats.map((s) => [s.serviceId, s])
   );
@@ -117,7 +116,6 @@ export function AanbodPage({
 
           {!selectedCatDoc?.description && <div className="mb-12" />}
 
-          {/* Category filter pills */}
           {allCategories.length > 0 && (
             <div className="flex justify-center gap-3 mb-14 flex-wrap">
               <button
@@ -131,7 +129,7 @@ export function AanbodPage({
                 Al het aanbod
               </button>
               {allCategories.map((cat) => {
-                const color = getCategoryColor(cat.name);
+                const catColor = getCategoryColor([cat.name]);
                 const isActive = selectedCategory === cat.name;
                 return (
                   <button
@@ -139,7 +137,7 @@ export function AanbodPage({
                     onClick={() => setSelectedCategory(cat.name)}
                     className={`px-5 py-2.5 rounded-full text-sm font-bold transition-all cursor-pointer ${
                       isActive
-                        ? color === "primary"
+                        ? catColor === "primary"
                           ? "bg-primary text-primary-foreground shadow-lg shadow-primary/25"
                           : "bg-brand-gold text-white shadow-lg shadow-brand-gold/25"
                         : "bg-muted text-muted-foreground hover:bg-muted/80"
@@ -152,11 +150,10 @@ export function AanbodPage({
             </div>
           )}
 
-          {/* Services list */}
           {filteredServices && filteredServices.length > 0 ? (
             <div className="space-y-8">
               {filteredServices.map((service) => {
-                const color = getCategoryColor(service.category);
+                const color = getCategoryColor(service.categories);
                 const hasImages =
                   service.imageUrls && service.imageUrls.length > 0;
                 const stats = statsMap.get(service._id);
@@ -169,7 +166,6 @@ export function AanbodPage({
                         : "border-brand-gold/10 hover:border-brand-gold/30 hover:shadow-brand-gold/5"
                     }`}
                   >
-                    {/* Images row */}
                     {hasImages && (
                       <div
                         className={`grid gap-1 ${
@@ -198,22 +194,24 @@ export function AanbodPage({
                       <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-6">
                         <div className="flex-1">
                           <div className="flex items-center gap-3 flex-wrap mb-4">
-                            {service.category && (
+                            {service.categories && service.categories.map((cat) => (
                               <span
+                                key={cat}
                                 className={`inline-block text-xs font-extrabold uppercase tracking-wider px-3 py-1 rounded-full ${
-                                  color === "primary"
+                                  cat.toLowerCase().includes("film")
                                     ? "bg-primary/10 text-primary"
-                                    : "bg-brand-gold/15 text-brand-gold"
+                                    : cat.toLowerCase().includes("schrij")
+                                      ? "bg-brand-gold/15 text-brand-gold"
+                                      : "bg-primary/10 text-primary"
                                 }`}
                               >
-                                {service.category}
+                                {cat}
                               </span>
-                            )}
+                            ))}
                             {stats && (
                               <StarRating
                                 avgRating={stats.avgRating}
                                 count={stats.count}
-                                color={color}
                               />
                             )}
                           </div>
@@ -234,9 +232,19 @@ export function AanbodPage({
                             </p>
                           )}
 
-                          {/* Features list */}
                           {service.features && service.features.length > 0 && (
                             <div className="mt-6 space-y-3">
+                              {service.customizable && (
+                                <div className="mb-1">
+                                  <span className="group/tip relative inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 cursor-help">
+                                    <Info className="h-3 w-3" />
+                                    Aanpasbaar op aanvraag
+                                    <span className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-3 py-2 rounded-lg bg-foreground text-background text-xs font-normal whitespace-nowrap opacity-0 group-hover/tip:opacity-100 transition-opacity pointer-events-none shadow-lg z-10">
+                                      Dit aanbod kan op aanvraag aangepast worden aan jouw wensen.
+                                    </span>
+                                  </span>
+                                </div>
+                              )}
                               {service.features.map(
                                 (
                                   feature: {
@@ -282,7 +290,6 @@ export function AanbodPage({
                             </div>
                           )}
 
-                          {/* Detail link */}
                           <Link
                             href={`/mijn-aanbod/${service._id}`}
                             className={`inline-flex items-center gap-2 mt-6 text-sm font-bold transition-colors ${
@@ -296,9 +303,17 @@ export function AanbodPage({
                           </Link>
                         </div>
 
-                        {/* Price sidebar + Contact button */}
-                        <div className="flex flex-col gap-3 md:items-end md:min-w-[180px]">
-                          {/* Contact button */}
+                        <div className="flex flex-col gap-3 items-start md:items-end md:min-w-[180px]">
+                          {service.price !== undefined &&
+                            service.price !== null && (
+                              <span className="text-base font-extrabold text-foreground">
+                                €{service.price}
+                                {service.priceUnit
+                                  ? ` ${service.priceUnit}`
+                                  : ""}
+                              </span>
+                            )}
+
                           <button
                             onClick={() => openContactDialog(service.title)}
                             className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-bold transition-all cursor-pointer shadow-md ${
@@ -310,16 +325,6 @@ export function AanbodPage({
                             <Mail className="h-4 w-4" />
                             Contact
                           </button>
-
-                          {service.price !== undefined &&
-                            service.price !== null && (
-                              <span className="text-base font-extrabold text-foreground text-right">
-                                €{service.price}
-                                {service.priceUnit
-                                  ? ` ${service.priceUnit}`
-                                  : ""}
-                              </span>
-                            )}
                         </div>
                       </div>
                     </div>
@@ -337,7 +342,6 @@ export function AanbodPage({
         </div>
       </section>
 
-      {/* Contact Dialog */}
       <ContactDialog
         open={contactDialogOpen}
         onOpenChange={setContactDialogOpen}

@@ -54,10 +54,10 @@ export function ContactForm() {
   return (
     <section
       id="contact"
-      className="py-24 px-6 bg-gradient-to-b from-brand-warm/30 to-background"
+      className="py-10 md:py-20 px-4 md:px-6 bg-gradient-to-b from-brand-warm/30 to-background"
     >
       <div className="max-w-2xl mx-auto">
-        <div className="text-center mb-10">
+        <div className="text-center mb-6 md:mb-10">
           <p className="text-sm font-semibold text-brand-gold uppercase tracking-[0.2em] mb-3">
             Contact
           </p>
@@ -77,20 +77,20 @@ export function ContactForm() {
           {services.length > 0 && (
             <div className="space-y-2">
               <Label htmlFor="service" className="text-sm font-medium">
-                Betreft aanbod (optioneel)
+                Betreft aanbod
               </Label>
               <div className="relative">
                 <select
                   id="service"
                   value={service}
                   onChange={(e) => setService(e.target.value)}
-                  className="w-full h-12 px-3 pr-10 rounded-xl border border-input bg-background text-sm text-foreground appearance-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-ring"
+                  className="w-full h-12 px-3 pr-10 rounded-xl border border-input bg-background text-base text-foreground appearance-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-ring"
                 >
                   <option value="">Geen specifiek aanbod</option>
                   {services.map((svc) => (
                     <option key={svc._id} value={svc.title}>
                       {svc.title}
-                      {svc.category ? ` (${svc.category})` : ""}
+                      {svc.categories && svc.categories.length > 0 ? ` (${svc.categories.join(", ")})` : ""}
                     </option>
                   ))}
                 </select>
@@ -144,8 +144,36 @@ export function ContactForm() {
             />
           </div>
 
-          {/* Buttons row: Send + WhatsApp */}
-          <div className="flex flex-col sm:flex-row gap-3">
+          {/* Mobile: Send button + small WhatsApp icon */}
+          <div className="flex flex-row gap-3 items-stretch md:hidden">
+            <Button
+              type="submit"
+              disabled={isSubmitting}
+              size="lg"
+              className="flex-1 h-13 rounded-xl text-base font-bold gap-2 bg-primary text-primary-foreground hover:bg-primary/90 shadow-lg shadow-primary/25"
+            >
+              {isSubmitting ? (
+                <span className="flex items-center gap-2">
+                  <span className="h-5 w-5 border-2 border-primary-foreground/30 border-t-primary-foreground rounded-full animate-spin" />
+                  Verzenden...
+                </span>
+              ) : (
+                <span className="flex items-center gap-2">
+                  <Send className="h-5 w-5" />
+                  Verstuur bericht
+                </span>
+              )}
+            </Button>
+
+            <WhatsAppButton
+              iconOnly
+              size="lg"
+              className="h-13 w-13 rounded-xl shrink-0"
+            />
+          </div>
+
+          {/* Desktop: Two equal buttons side by side */}
+          <div className="hidden md:flex flex-row gap-3 items-stretch">
             <Button
               type="submit"
               disabled={isSubmitting}
@@ -167,7 +195,7 @@ export function ContactForm() {
 
             <WhatsAppButton
               size="lg"
-              className="h-13 rounded-xl text-base font-bold"
+              className="flex-1 h-13 rounded-xl text-base font-bold"
             />
           </div>
         </form>

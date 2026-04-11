@@ -6,8 +6,9 @@ import { useAuthActions } from "@convex-dev/auth/react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { User, LogOut, LayoutDashboard, UserCircle } from "lucide-react";
+import { User, LogOut, LayoutDashboard, UserCircle, Send } from "lucide-react";
 import Link from "next/link";
+import { Button } from "@/components/ui/button";
 
 export function Navbar() {
   const { isAuthenticated } = useConvexAuth();
@@ -52,6 +53,21 @@ export function Navbar() {
           >
             Ervaringen
           </Link>
+          {/* Contact icon — mobile only, same style as theme toggle */}
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-9 w-9 rounded-full md:hidden"
+            onClick={() => {
+              const el = document.getElementById("contact");
+              if (el) {
+                el.scrollIntoView({ behavior: "smooth" });
+              }
+            }}
+            aria-label="Contact"
+          >
+            <Send className="h-4 w-4 text-muted-foreground" />
+          </Button>
           <ThemeToggle />
 
           <div className="relative">

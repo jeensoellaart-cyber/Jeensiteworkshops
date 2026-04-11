@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import { Share2, Plus, Pencil, Trash2, GripVertical } from "lucide-react";
+import { DragDropContext, Droppable, Draggable } from "@hello-pangea/dnd";
 
 const PLATFORM_OPTIONS = [
   "Instagram",
@@ -43,6 +44,7 @@ export function SocialLinksManager({
   const createLink = useMutation(api.socialLinks.create);
   const updateLink = useMutation(api.socialLinks.update);
   const removeLink = useMutation(api.socialLinks.remove);
+  const reorderLinks = useMutation(api.socialLinks.reorder);
 
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingId, setEditingId] = useState<Id<"socialLinks"> | null>(null);
@@ -107,6 +109,19 @@ export function SocialLinksManager({
     }
   };
 
+  const onDragEnd = async (result: { destination?: { index: number } | null; source: { index: number } }) => {
+    if (!result.destination) return;
+    const reordered = Array.from(links);
+    const [moved] = reordered.splice(result.source.index, 1);
+    reordered.splice(result.destination.index, 0, moved);
+    const newIds = reordered.map((l) => l._id);
+    try {
+      await reorderLinks({ ids: newIds });
+    } catch {
+      toast.error("Fout bij herordenen");
+    }
+  };
+
   return (
     <>
       <Card>
@@ -119,7 +134,7 @@ export function SocialLinksManager({
               <div>
                 <CardTitle>Social Media Links</CardTitle>
                 <CardDescription>
-                  Beheer je social media links die op de website worden getoond.
+                  Beheer je social media links die op de website worden getoond. Versleep om de volgorde te wijzigen.
                 </CardDescription>
               </div>
             </div>
@@ -137,40 +152,69 @@ export function SocialLinksManager({
               <p className="text-sm">Klik op &quot;Toevoegen&quot; om te beginnen.</p>
             </div>
           ) : (
-            <div className="space-y-2">
-              {links.map((link) => (
-                <div
-                  key={link._id}
-                  className="flex items-center gap-3 p-3 rounded-lg border border-border bg-card hover:bg-muted/50 transition-colors group"
-                >
-                  <GripVertical className="h-4 w-4 text-muted-foreground/40" />
-                  <div className="flex-1 min-w-0">
-                    <p className="font-medium text-sm">{link.platform}</p>
-                    <p className="text-xs text-muted-foreground truncate">
-                      {link.url}
-                    </p>
+            <DragDropContext onDragEnd={onDragEnd}>
+              <Droppable droppableId="social-links-list">
+                {(provided) => (
+                  <div
+                    ref={provided.innerRef}
+                    {...provided.droppableProps}
+                    className="space-y-2"
+                  >
+                    {links.map((link, index) => (
+                      <Draggable
+                        key={link._id}
+                        draggableId={link._id}
+                        index={index}
+                      >
+                        {(provided, snapshot) => (
+                          <div
+                            ref={provided.innerRef}
+                            {...provided.draggableProps}
+                            className={`flex items-center gap-3 p-3 rounded-lg border border-border bg-card hover:bg-muted/50 transition-colors group ${
+                              snapshot.isDragging
+                                ? "shadow-lg ring-2 ring-primary/20"
+                                : ""
+                            }`}
+                          >
+                            <div
+                              {...provided.dragHandleProps}
+                              className="cursor-grab active:cursor-grabbing"
+                            >
+                              <GripVertical className="h-4 w-4 text-muted-foreground/40 hover:text-muted-foreground" />
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <p className="font-medium text-sm">{link.platform}</p>
+                              <p className="text-xs text-muted-foreground truncate">
+                                {link.url}
+                              </p>
+                            </div>
+                            <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-8 w-8"
+                                onClick={() => openEditDialog(link)}
+                              >
+                                <Pencil className="h-3.5 w-3.5" />
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-8 w-8 text-destructive hover:text-destructive"
+                                onClick={() => handleDelete(link._id)}
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </Button>
+                            </div>
+                          </div>
+                        )}
+                      </Draggable>
+                    ))}
+                    {provided.placeholder}
                   </div>
-                  <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-8 w-8"
-                      onClick={() => openEditDialog(link)}
-                    >
-                      <Pencil className="h-3.5 w-3.5" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-8 w-8 text-destructive hover:text-destructive"
-                      onClick={() => handleDelete(link._id)}
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </Button>
-                  </div>
-                </div>
-              ))}
-            </div>
+                )}
+              </Droppable>
+            </DragDropContext>
           )}
         </CardContent>
       </Card>

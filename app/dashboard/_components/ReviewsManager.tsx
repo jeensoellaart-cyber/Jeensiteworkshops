@@ -101,10 +101,10 @@ export function ReviewsManager() {
                       </p>
                       <div className="flex items-center gap-2 text-xs text-muted-foreground">
                         <span className="font-semibold">{review.name}</span>
-                        {review.email && (
+                        {review.schoolName && (
                           <>
                             <span>·</span>
-                            <span>{review.email}</span>
+                            <span>{review.schoolName}</span>
                           </>
                         )}
                       </div>
@@ -189,6 +189,9 @@ export function ReviewsManager() {
                     </p>
                     <p className="text-xs text-muted-foreground mt-1 font-semibold">
                       — {review.name}
+                      {review.schoolName && (
+                        <span className="font-normal"> · {review.schoolName}</span>
+                      )}
                     </p>
                   </div>
                   <Button
