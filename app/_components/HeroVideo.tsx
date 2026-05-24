@@ -2,6 +2,13 @@
 
 import { Preloaded, usePreloadedQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
+import { cn } from "@/lib/utils";
+import {
+  DEFAULT_HERO_PILLAR_TEXTS,
+  type HeroHeadlineColor,
+  heroHeadlineColorClass,
+  resolveHeroHeadlineColor,
+} from "@/lib/heroHeadline";
 
 function getYouTubeId(url: string): string | null {
   const match = url.match(
@@ -13,6 +20,27 @@ function getYouTubeId(url: string): string | null {
 function getVimeoId(url: string): string | null {
   const match = url.match(/vimeo\.com\/(\d+)/);
   return match ? match[1] : null;
+}
+
+function HeroHeadline({
+  lines,
+  className,
+}: {
+  lines: { text: string; color: HeroHeadlineColor }[];
+  className: string;
+}) {
+  return (
+    <h1 className={className}>
+      {lines.map((line, i) => (
+        <span key={i}>
+          {i > 0 && <br />}
+          <span className={cn(heroHeadlineColorClass(line.color, "hero"))}>
+            {line.text}
+          </span>
+        </span>
+      ))}
+    </h1>
+  );
 }
 
 function VideoEmbed({
@@ -78,6 +106,20 @@ export function HeroVideo({
 
   const hasVideo = !!(ytId || vimeoId || videoFileUrl || videoUrl);
 
+  const headlineLines = [
+    {
+      text: settings?.heroPillar1 || DEFAULT_HERO_PILLAR_TEXTS[0],
+      color: resolveHeroHeadlineColor(settings?.heroPillar1Color, 0),
+    },
+    {
+      text: settings?.heroPillar2 || DEFAULT_HERO_PILLAR_TEXTS[1],
+      color: resolveHeroHeadlineColor(settings?.heroPillar2Color, 1),
+    },
+    {
+      text: settings?.heroPillar3 || DEFAULT_HERO_PILLAR_TEXTS[2],
+      color: resolveHeroHeadlineColor(settings?.heroPillar3Color, 2),
+    },
+  ];
   const heroSubtitle = settings?.heroSubtitle || "Ervaren in het begeleiden van naschoolse activiteiten";
   const heroText = settings?.heroText || "Ik activeer de kinderen om een stukje van hunzelf mee te nemen in het creatief proces. Dit is mijn passie.";
   const heroHighlight = settings?.heroHighlight || "Elk verhaal mag gehoord worden.";
@@ -92,13 +134,10 @@ export function HeroVideo({
 
         <div className="max-w-5xl mx-auto px-4 md:px-6 py-16 md:py-32 relative z-10">
           <div className="text-center space-y-8 md:space-y-10">
-            <h1 className="text-[clamp(2.75rem,10vw,9rem)] font-black leading-[0.95] tracking-tight text-foreground">
-              <span className="text-primary">Plezier</span>
-              <br />
-              <span className="text-brand-gold">Zelfexpressie</span>
-              <br />
-              <span className="text-foreground">&amp; Creëren</span>
-            </h1>
+            <HeroHeadline
+              lines={headlineLines}
+              className="text-[clamp(2.75rem,10vw,9rem)] font-black leading-[0.95] tracking-tight text-foreground"
+            />
 
             <div className="max-w-2xl mx-auto space-y-4">
               <div className="w-16 h-[3px] bg-gradient-to-r from-primary to-brand-gold mx-auto rounded-full" />
@@ -131,13 +170,10 @@ export function HeroVideo({
         <div className="hidden md:grid md:grid-cols-2 gap-16 items-center">
           <div className="space-y-8">
             <div>
-              <h1 className="text-6xl lg:text-7xl font-black leading-[1.02] tracking-tight text-foreground">
-                <span className="text-primary">Plezier</span>
-                <br />
-                <span className="text-brand-gold">Zelfexpressie</span>
-                <br />
-                <span className="text-foreground">&amp; Creëren</span>
-              </h1>
+              <HeroHeadline
+                lines={headlineLines}
+                className="text-6xl lg:text-7xl font-black leading-[1.02] tracking-tight text-foreground"
+              />
             </div>
 
             <div className="space-y-4">
@@ -162,13 +198,10 @@ export function HeroVideo({
 
         {/* Mobile: stacked */}
         <div className="flex flex-col gap-5 md:hidden">
-          <h1 className="text-[clamp(2.5rem,10vw,3.5rem)] font-black leading-[1.02] tracking-tight text-foreground">
-            <span className="text-primary">Plezier</span>
-            <br />
-            <span className="text-brand-gold">Zelfexpressie</span>
-            <br />
-            <span className="text-foreground">&amp; Creëren</span>
-          </h1>
+          <HeroHeadline
+            lines={headlineLines}
+            className="text-[clamp(2.5rem,10vw,3.5rem)] font-black leading-[1.02] tracking-tight text-foreground"
+          />
 
           <VideoEmbed ytId={ytId} vimeoId={vimeoId} videoFileUrl={videoFileUrl} videoUrl={videoUrl} />
 

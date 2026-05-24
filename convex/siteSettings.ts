@@ -42,6 +42,12 @@ export const upsert = mutation({
     contactEmailDisplay: v.optional(v.string()),
     kvkNumber: v.optional(v.string()),
     businessAddress: v.optional(v.string()),
+    heroPillar1: v.optional(v.string()),
+    heroPillar2: v.optional(v.string()),
+    heroPillar3: v.optional(v.string()),
+    heroPillar1Color: v.optional(v.string()),
+    heroPillar2Color: v.optional(v.string()),
+    heroPillar3Color: v.optional(v.string()),
     heroSubtitle: v.optional(v.string()),
     heroText: v.optional(v.string()),
     heroHighlight: v.optional(v.string()),
@@ -63,6 +69,12 @@ export const upsert = mutation({
         contactEmailDisplay: args.contactEmailDisplay,
         kvkNumber: args.kvkNumber,
         businessAddress: args.businessAddress,
+        heroPillar1: args.heroPillar1,
+        heroPillar2: args.heroPillar2,
+        heroPillar3: args.heroPillar3,
+        heroPillar1Color: args.heroPillar1Color,
+        heroPillar2Color: args.heroPillar2Color,
+        heroPillar3Color: args.heroPillar3Color,
         heroSubtitle: args.heroSubtitle,
         heroText: args.heroText,
         heroHighlight: args.heroHighlight,
@@ -82,6 +94,12 @@ export const upsert = mutation({
       if (args.contactEmailDisplay !== undefined) patch.contactEmailDisplay = args.contactEmailDisplay;
       if (args.kvkNumber !== undefined) patch.kvkNumber = args.kvkNumber;
       if (args.businessAddress !== undefined) patch.businessAddress = args.businessAddress;
+      if (args.heroPillar1 !== undefined) patch.heroPillar1 = args.heroPillar1;
+      if (args.heroPillar2 !== undefined) patch.heroPillar2 = args.heroPillar2;
+      if (args.heroPillar3 !== undefined) patch.heroPillar3 = args.heroPillar3;
+      if (args.heroPillar1Color !== undefined) patch.heroPillar1Color = args.heroPillar1Color;
+      if (args.heroPillar2Color !== undefined) patch.heroPillar2Color = args.heroPillar2Color;
+      if (args.heroPillar3Color !== undefined) patch.heroPillar3Color = args.heroPillar3Color;
       if (args.heroSubtitle !== undefined) patch.heroSubtitle = args.heroSubtitle;
       if (args.heroText !== undefined) patch.heroText = args.heroText;
       if (args.heroHighlight !== undefined) patch.heroHighlight = args.heroHighlight;

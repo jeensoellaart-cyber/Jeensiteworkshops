@@ -4,12 +4,32 @@ import Link from "next/link";
 import { useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { Mail, Phone, Building2 } from "lucide-react";
+import { cn } from "@/lib/utils";
+import {
+  DEFAULT_HERO_PILLAR_TEXTS,
+  heroHeadlineColorClass,
+  resolveHeroHeadlineColor,
+} from "@/lib/heroHeadline";
 
 export function Footer() {
   const year = new Date().getFullYear();
   const settings = useQuery(api.siteSettings.get);
   const siteName = settings?.siteName || "Jane Sulaert";
   const logoUrl = settings?.logoUrl || null;
+  const footerHeadlineLines = [
+    {
+      text: settings?.heroPillar1 || DEFAULT_HERO_PILLAR_TEXTS[0],
+      color: resolveHeroHeadlineColor(settings?.heroPillar1Color, 0),
+    },
+    {
+      text: settings?.heroPillar2 || DEFAULT_HERO_PILLAR_TEXTS[1],
+      color: resolveHeroHeadlineColor(settings?.heroPillar2Color, 1),
+    },
+    {
+      text: (settings?.heroPillar3 || DEFAULT_HERO_PILLAR_TEXTS[2]).replace(/^&\s*/, ""),
+      color: resolveHeroHeadlineColor(settings?.heroPillar3Color, 2),
+    },
+  ];
   const phone = settings?.phone;
   const displayEmail = settings?.contactEmailDisplay;
   const kvk = settings?.kvkNumber;
@@ -39,9 +59,19 @@ export function Footer() {
               <h3 className="text-xl font-extrabold">{siteName}</h3>
             </div>
             <p className="text-sm font-medium">
-              <span className="text-primary font-bold">Plezier</span> ·{" "}
-              <span className="text-brand-gold font-bold">Zelfexpressie</span> ·{" "}
-              <span className="text-background font-bold">Creëren</span>
+              {footerHeadlineLines.map((line, i) => (
+                <span key={i}>
+                  {i > 0 && " · "}
+                  <span
+                    className={cn(
+                      "font-bold",
+                      heroHeadlineColorClass(line.color, "footer")
+                    )}
+                  >
+                    {line.text}
+                  </span>
+                </span>
+              ))}
             </p>
           </div>
 

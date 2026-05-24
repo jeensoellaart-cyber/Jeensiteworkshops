@@ -25,6 +25,12 @@ export default defineSchema({
     kvkNumber: v.optional(v.string()), // KvK (Chamber of Commerce) number
     businessAddress: v.optional(v.string()), // office/business address
     // Hero section editable text
+    heroPillar1: v.optional(v.string()), // e.g. "Plezier" — first big headline word
+    heroPillar2: v.optional(v.string()), // e.g. "Zelfexpressie"
+    heroPillar3: v.optional(v.string()), // e.g. "& Creëren" — third headline line
+    heroPillar1Color: v.optional(v.string()), // primary | gold | foreground | muted | accent
+    heroPillar2Color: v.optional(v.string()),
+    heroPillar3Color: v.optional(v.string()),
     heroSubtitle: v.optional(v.string()), // e.g. "Ervaren in het begeleiden van naschoolse activiteiten"
     heroText: v.optional(v.string()), // main paragraph text
     heroHighlight: v.optional(v.string()), // highlighted text at end of paragraph

@@ -12,6 +12,7 @@ import { ServicesManager } from "./ServicesManager";
 import { CategoriesManager } from "./CategoriesManager";
 import { StoryManager } from "./StoryManager";
 import { PillarsManager } from "./PillarsManager";
+import { HeroHeadlineManager } from "./HeroHeadlineManager";
 import { UsersManager } from "./UsersManager";
 import { SiteSettingsManager } from "./SiteSettingsManager";
 import { ErvaringenManager } from "./ErvaringenManager";
@@ -45,6 +46,7 @@ import {
   FileText,
   Type,
   Heart,
+  Heading,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -73,6 +75,7 @@ type SidebarItem = {
 const SIDEBAR_ITEMS: SidebarItem[] = [
   { id: "services", label: "Aanbod", icon: <Briefcase className="h-4 w-4" />, group: "Content" },
   { id: "categories", label: "Categorieën", icon: <FolderOpen className="h-4 w-4" />, group: "Content" },
+  { id: "hero-headline", label: "Hoofdtrefwoorden", icon: <Heading className="h-4 w-4" />, group: "Content" },
   { id: "hero-text", label: "Hero Tekst", icon: <Type className="h-4 w-4" />, group: "Content" },
   { id: "video", label: "Video", icon: <Film className="h-4 w-4" />, group: "Content" },
   { id: "gallery", label: "Foto's", icon: <ImagePlus className="h-4 w-4" />, group: "Content" },
@@ -200,6 +203,8 @@ export function DashboardShell({
         return <ServicesManager preloadedServices={preloadedServices} />;
       case "categories":
         return <CategoriesManager preloadedCategories={preloadedCategories} />;
+      case "hero-headline":
+        return <HeroHeadlineManager preloadedSettings={preloadedSettings} />;
       case "hero-text":
         return <HeroTextManager preloadedSettings={preloadedSettings} />;
       case "video":
@@ -455,12 +460,13 @@ function HeroTextManager({
           <div>
             <CardTitle>Hero Teksten</CardTitle>
             <CardDescription>
-              De teksten die onder de drie trefwoorden (Plezier, Zelfexpressie, Creëren) op de homepage worden getoond.
+              De teksten onder de drie hoofdtrefwoorden op de homepage.
             </CardDescription>
           </div>
         </div>
       </CardHeader>
       <CardContent className="space-y-5">
+
         <div className="space-y-2">
           <Label>Ondertitel</Label>
           <p className="text-xs text-muted-foreground">
